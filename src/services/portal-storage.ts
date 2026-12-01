@@ -12,7 +12,7 @@ import {
 } from '../domain/models';
 import { buildDefaultPortalLeaves, PORTAL_DEFAULT_ROSTER } from '../mocks/seed';
 
-export const STORAGE_KEY = 'idg_employee_portal_leave_v3';
+export const STORAGE_KEY = 'idg_shared_calendar_portal_v4';
 export const PIN_KEY = 'idg_employee_portal_pin_v1';
 export const AUTH_SESSION_KEY = 'idg_shared_calendar_auth_session_v1';
 export const THEME_KEY = 'idg_employee_portal_theme_v1';

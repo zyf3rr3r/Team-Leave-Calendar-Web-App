@@ -23,12 +23,10 @@ textarea {
   font: inherit;
 }
 
-.app-theme .fui-Select__icon {
-  display: none !important;
-}
-
 .app-theme .fui-Select select {
-  padding-right: 10px !important;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
 }
 
 .app-theme .theme-toggle-btn,
