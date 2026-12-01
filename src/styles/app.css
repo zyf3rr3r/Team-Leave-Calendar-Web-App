@@ -1520,8 +1520,15 @@ button:disabled {
   right: 16px;
 }
 
-.login-card {
+.login-stack {
   width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.login-card {
+  width: 100%;
   background: var(--surface);
   border: 1px solid var(--stroke);
   border-radius: 10px;

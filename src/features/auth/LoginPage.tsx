@@ -118,105 +118,134 @@ export function LoginPage({
         />
       </div>
 
-      <main className="login-card" aria-labelledby="login-heading">
-        <div className="login-brand">
-          <BrandLogo size={54} />
-          <div>
-            <h1 id="login-heading">IDG Shared Calendar Portal</h1>
-            <p>Leadership leave schedule for BOD, EMT, SMT, and HQ Key Personnel.</p>
+      <div className="login-stack">
+        <main className="login-card" aria-labelledby="login-heading">
+          <div className="login-brand">
+            <BrandLogo size={54} />
+            <div>
+              <h1 id="login-heading">IDG Shared Calendar Portal</h1>
+              <p>Leadership leave schedule for BOD, EMT, SMT, and HQ Key Personnel.</p>
+            </div>
           </div>
-        </div>
 
-        <div className="login-tabs" role="tablist" aria-label="Sign in role">
-          <button
-            ref={memberTabRef}
-            id="tab-member"
-            type="button"
-            role="tab"
-            className="login-tab"
-            aria-selected={mode === 'member'}
-            aria-controls="panel-login-form"
-            tabIndex={mode === 'member' ? 0 : -1}
-            onKeyDown={handleTabKeyDown}
-            onClick={() => switchMode('member')}
-          >
-            Leadership Sign-In
-          </button>
-          <button
-            ref={adminTabRef}
-            id="tab-admin"
-            type="button"
-            role="tab"
-            className="login-tab"
-            aria-selected={mode === 'admin'}
-            aria-controls="panel-login-form"
-            tabIndex={mode === 'admin' ? 0 : -1}
-            onKeyDown={handleTabKeyDown}
-            onClick={() => switchMode('admin')}
-          >
-            HQ Admin
-          </button>
-        </div>
+          <div className="login-tabs" role="tablist" aria-label="Sign in role">
+            <button
+              ref={memberTabRef}
+              id="tab-member"
+              type="button"
+              role="tab"
+              className="login-tab"
+              aria-selected={mode === 'member'}
+              aria-controls="panel-login-form"
+              tabIndex={mode === 'member' ? 0 : -1}
+              onKeyDown={handleTabKeyDown}
+              onClick={() => switchMode('member')}
+            >
+              Leadership Sign-In
+            </button>
+            <button
+              ref={adminTabRef}
+              id="tab-admin"
+              type="button"
+              role="tab"
+              className="login-tab"
+              aria-selected={mode === 'admin'}
+              aria-controls="panel-login-form"
+              tabIndex={mode === 'admin' ? 0 : -1}
+              onKeyDown={handleTabKeyDown}
+              onClick={() => switchMode('admin')}
+            >
+              HQ Admin
+            </button>
+          </div>
 
-        <form
-          id="panel-login-form"
-          role="tabpanel"
-          aria-labelledby={mode === 'member' ? 'tab-member' : 'tab-admin'}
-          className="stacked-form"
-          onSubmit={handleSubmit}
-          noValidate
-        >
-          {mode === 'member' ? (
-            <>
-              <Field
-                label="Select Your Name"
-                required
-                validationState={errorField === 'member' ? 'error' : undefined}
-                validationMessage={errorField === 'member' ? error : undefined}
-              >
-                <Select
-                  value={selectedMemberId}
-                  onChange={(_, data) => {
-                    setSelectedMemberId(data.value);
-                    if (error) {
-                      setError('');
-                      setErrorField(null);
-                    }
-                  }}
+          <form
+            id="panel-login-form"
+            role="tabpanel"
+            aria-labelledby={mode === 'member' ? 'tab-member' : 'tab-admin'}
+            className="stacked-form"
+            onSubmit={handleSubmit}
+            noValidate
+          >
+            {mode === 'member' ? (
+              <>
+                <Field
+                  label="Select Your Name"
+                  required
+                  validationState={errorField === 'member' ? 'error' : undefined}
+                  validationMessage={errorField === 'member' ? error : undefined}
                 >
-                  <option value="" disabled>
-                    Select your name...
-                  </option>
-                  {GROUP_ORDER.map((groupKey) => {
-                    const members = roster.filter((m) => m.group === groupKey);
-                    if (!members.length) return null;
-                    return (
-                      <optgroup key={groupKey} label={GROUP_LABELS[groupKey]}>
-                        {members.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.initials} · {m.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    );
-                  })}
-                </Select>
-              </Field>
+                  <Select
+                    value={selectedMemberId}
+                    onChange={(_, data) => {
+                      setSelectedMemberId(data.value);
+                      if (error) {
+                        setError('');
+                        setErrorField(null);
+                      }
+                    }}
+                  >
+                    <option value="" disabled>
+                      Select your name...
+                    </option>
+                    {GROUP_ORDER.map((groupKey) => {
+                      const members = roster.filter((m) => m.group === groupKey);
+                      if (!members.length) return null;
+                      return (
+                        <optgroup key={groupKey} label={GROUP_LABELS[groupKey]}>
+                          {members.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.initials} · {m.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      );
+                    })}
+                  </Select>
+                </Field>
 
+                <Field
+                  label="Portal Passcode"
+                  required
+                  validationState={errorField === 'passcode' ? 'error' : undefined}
+                  validationMessage={errorField === 'passcode' ? error : undefined}
+                  hint="Demo passcode: idg2026 (view everyone's calendar and plot your own leaves)"
+                >
+                  <Input
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="Enter portal passcode"
+                    value={passcode}
+                    onChange={(_, data) => {
+                      setPasscode(data.value);
+                      if (error) {
+                        setError('');
+                        setErrorField(null);
+                      }
+                    }}
+                  />
+                </Field>
+              </>
+            ) : (
               <Field
-                label="Portal Passcode"
+                label="HQ Admin PIN"
                 required
-                validationState={errorField === 'passcode' ? 'error' : undefined}
-                validationMessage={errorField === 'passcode' ? error : undefined}
-                hint="Demo passcode: idg2026 (view everyone's calendar and plot your own leaves)"
+                validationState={errorField === 'pin' ? 'error' : undefined}
+                validationMessage={errorField === 'pin' ? error : undefined}
+                hint={
+                  isDefaultPin
+                    ? 'Demo PIN: 1234 (full access to plot any leave, edit roster, and import HRIS CSV)'
+                    : 'Full access to plot any leave, edit roster, and import HRIS CSV'
+                }
               >
                 <Input
                   type="password"
-                  autoComplete="current-password"
-                  placeholder="Enter portal passcode"
-                  value={passcode}
+                  autoComplete="off"
+                  placeholder={isDefaultPin ? 'Enter PIN (demo: 1234)' : 'Enter HQ Admin PIN'}
+                  value={adminPin}
+                  autoFocus
                   onChange={(_, data) => {
-                    setPasscode(data.value);
+                    setAdminPin(data.value);
                     if (error) {
                       setError('');
                       setErrorField(null);
@@ -224,40 +253,13 @@ export function LoginPage({
                   }}
                 />
               </Field>
-            </>
-          ) : (
-            <Field
-              label="HQ Admin PIN"
-              required
-              validationState={errorField === 'pin' ? 'error' : undefined}
-              validationMessage={errorField === 'pin' ? error : undefined}
-              hint={
-                isDefaultPin
-                  ? 'Demo PIN: 1234 (full access to plot any leave, edit roster, and import HRIS CSV)'
-                  : 'Full access to plot any leave, edit roster, and import HRIS CSV'
-              }
-            >
-              <Input
-                type="password"
-                autoComplete="off"
-                placeholder={isDefaultPin ? 'Enter PIN (demo: 1234)' : 'Enter HQ Admin PIN'}
-                value={adminPin}
-                autoFocus
-                onChange={(_, data) => {
-                  setAdminPin(data.value);
-                  if (error) {
-                    setError('');
-                    setErrorField(null);
-                  }
-                }}
-              />
-            </Field>
-          )}
+            )}
 
-          <Button appearance="primary" type="submit" className="login-submit">
-            {mode === 'admin' ? 'Sign In as HQ Admin' : 'Sign In to Calendar'}
-          </Button>
-        </form>
+            <Button appearance="primary" type="submit" className="login-submit">
+              {mode === 'admin' ? 'Sign In as HQ Admin' : 'Sign In to Calendar'}
+            </Button>
+          </form>
+        </main>
 
         <div className="prototype-banner prototype-banner-login" role="note">
           <span className="prototype-badge">Prototype</span>
@@ -266,7 +268,7 @@ export function LoginPage({
             browser; final design, real logins, and shared database come in production.
           </span>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
