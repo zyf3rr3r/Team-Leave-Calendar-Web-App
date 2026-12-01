@@ -14,7 +14,6 @@ import { CalendarPage } from '../features/calendar/CalendarPage';
 import { LeaveDetailDrawer } from '../features/leaves/LeaveDetailDrawer';
 import { LeaveFormModal } from '../features/leaves/LeaveFormModal';
 import { PinModal } from '../features/leaves/PinModal';
-import { ReportsPage } from '../features/reports/ReportsPage';
 import { MemberFormModal } from '../features/roster/MemberFormModal';
 import { RosterPage } from '../features/roster/RosterPage';
 import { Shell } from '../layouts/Shell';
@@ -355,8 +354,6 @@ export function App() {
             onToast={(message) => setToast({ message })}
           />
         )}
-
-        {activeScreen === 'reports' && <ReportsPage />}
 
         {overlay?.kind === 'detail' && detailLeave && detailMember && (
           <LeaveDetailDrawer

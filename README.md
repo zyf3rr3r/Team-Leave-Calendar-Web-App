@@ -1,8 +1,8 @@
-# IDG Employee Portal - Phase 1 (Leadership Leave Calendar)
+# IDG Employee Portal - SMT Leadership Leave Calendar
 
-A standalone **React + TypeScript + Vite + Fluent UI v9 + FullCalendar** prototype for **IDG's Executive Management Team (CEO, HRD, CFO, COO), Non-Executive Directors, and Key HQ Personnel** to inspect plotted leaves at a glance without Microsoft Teams or Microsoft 365 dependencies.
+A dedicated, standalone **React + TypeScript + Vite + Fluent UI v9 + FullCalendar** prototype for **IDG's Executive Management Team (CEO, HRD, CFO, COO), Non-Executive Directors, and Key HQ Personnel** to inspect plotted leaves at a glance without Microsoft Teams or Microsoft 365 dependencies.
 
-Built on the exact same frontend stack as `Team Leave Calendar Web App V2`, tailored to IDG's Phase 1 shared leave calendar and Phase 2 operational reporting portal roadmap for hosting on a company subdomain (for example, `portal.idg-security.com`).
+Segregated strictly for Senior Management Team (SMT) leave oversight (separate from the ground unarmed and armed supervisor operational reporting portal), ready for hosting on a dedicated IDG subdomain (for example, `smt-leave.idg-security.com` or `portal.idg-security.com/smt-leave`).
 
 ## Stack
 

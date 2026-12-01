@@ -287,17 +287,6 @@ button:disabled {
   color: var(--accent);
 }
 
-.nav-tag {
-  margin-left: auto;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--muted);
-  background: var(--surface-subtle);
-  border: 1px solid var(--stroke);
-  border-radius: 4px;
-  padding: 1px 5px;
-}
-
 .mobile-nav {
   display: none;
 }
@@ -1144,42 +1133,6 @@ button:disabled {
   height: 1px;
   background: var(--stroke);
   margin: 4px 0;
-}
-
-.reports-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-}
-
-.report-card {
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.report-card h2 {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 650;
-}
-
-.report-card p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.86rem;
-}
-
-.phase-pill {
-  align-self: flex-start;
-  margin-top: auto;
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 3px 9px;
-  border-radius: 999px;
 }
 
 /* Native dialogs with Fluent controls */

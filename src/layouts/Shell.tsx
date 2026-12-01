@@ -3,7 +3,6 @@ import {
   ArrowUploadRegular,
   CalendarLtrRegular,
   DarkThemeRegular,
-  DocumentTextRegular,
   PeopleTeamRegular,
   ShieldCheckmarkRegular,
   WeatherSunnyRegular,
@@ -15,7 +14,6 @@ const navigation = [
   { id: 'calendar', label: 'Leave Calendar', mobileLabel: 'Calendar', Icon: CalendarLtrRegular },
   { id: 'roster', label: 'Leadership Roster', mobileLabel: 'Roster', Icon: PeopleTeamRegular },
   { id: 'admin', label: 'HRIS Import', mobileLabel: 'HRIS Import', Icon: ArrowUploadRegular },
-  { id: 'reports', label: 'Reports', mobileLabel: 'Reports', Icon: DocumentTextRegular },
 ] as const;
 
 export function Shell({
@@ -87,7 +85,6 @@ export function Shell({
             <Icon aria-hidden />
             <span>{label}</span>
             {id === 'roster' && <span className="nav-count">{rosterCount}</span>}
-            {id === 'reports' && <span className="nav-tag">Phase 2</span>}
           </button>
         ))}
       </nav>

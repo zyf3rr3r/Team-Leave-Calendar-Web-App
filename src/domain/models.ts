@@ -4,7 +4,7 @@ export type ThemeMode = 'light' | 'dark' | 'contrast';
 
 export type CalendarViewMode = 'month' | 'week' | 'timeline' | 'agenda';
 
-export type Screen = 'calendar' | 'roster' | 'admin' | 'reports';
+export type Screen = 'calendar' | 'roster' | 'admin';
 
 export type CsvDateFormat = 'DMY' | 'MDY' | 'AUTO';
 
