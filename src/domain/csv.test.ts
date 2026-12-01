@@ -13,7 +13,7 @@ describe('domain/csv', () => {
     const csv = [
       'Name,Start Date,End Date,Notes',
       'Nadia Al Hashimi,10/12/2026,14/12/2026,HRIS Export',
-      'John Unknown,10/12/2026,12/12/2026,Not on Top 20',
+      'John Unknown,10/12/2026,12/12/2026,Not in roster',
     ].join('\n');
 
     const res = analyzeHrisCsv(csv, PORTAL_DEFAULT_ROSTER, [], 'DMY');

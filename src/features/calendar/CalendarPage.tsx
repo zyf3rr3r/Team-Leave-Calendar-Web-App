@@ -235,7 +235,7 @@ export function CalendarPage({
     <>
       <PageHeader
         title="Leave Calendar"
-        subtitle="See who is on leave across the Top 20 leadership roster at a glance."
+        subtitle="See who is on leave across Executive Management, Non-Executive Directors, and Key HQ Personnel."
         actionLabel={isAdmin ? 'Plot Leave' : undefined}
         onAction={isAdmin ? () => openPlot(selected, selected) : undefined}
       />
@@ -291,7 +291,7 @@ export function CalendarPage({
                 value={filterGroup}
                 onChange={(_, data) => setFilterGroup(data.value as 'all' | LeadershipGroup)}
               >
-                <option value="all">All Top 20</option>
+                <option value="all">All Leadership</option>
                 <option value="exec">Executive Management</option>
                 <option value="directors">Non-Executive Directors</option>
                 <option value="hq">Key HQ Personnel</option>
@@ -459,7 +459,7 @@ export function CalendarPage({
               </>
             ) : (
               <Empty title="No matching members">
-                No Top 20 members match the current filter.
+                No roster members match the current filter.
               </Empty>
             ))}
 

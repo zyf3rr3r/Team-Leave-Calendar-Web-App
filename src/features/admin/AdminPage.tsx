@@ -86,7 +86,7 @@ export function AdminPage({
     const m = Number(todayIso.slice(5, 7)) - 1;
     const { content, count } = buildMonthExportCsv(snapshot.roster, snapshot.leaves, y, m);
     const ym = todayIso.slice(0, 7);
-    triggerDownload(`idg-top20-leave-${ym}.csv`, content, 'text/csv;charset=utf-8');
+    triggerDownload(`idg-leadership-leave-${ym}.csv`, content, 'text/csv;charset=utf-8');
     onToast(`Exported ${count} leave entries for ${ym}.`);
   }
 
@@ -140,8 +140,8 @@ export function AdminPage({
             <h2>1-Click HRIS CSV Import</h2>
             <p>
               Upload a CSV exported from HRIS with columns like <code>Name</code>,{' '}
-              <code>Start Date</code>, and <code>End Date</code>. Only Top 20 roster matches are
-              imported.
+              <code>Start Date</code>, and <code>End Date</code>. Only Key Personnel roster matches
+              are imported.
             </p>
           </div>
           <div className="admin-card-body">
@@ -183,7 +183,7 @@ export function AdminPage({
                       <strong>{analysis.matched.length}</strong> new leave{' '}
                       {analysis.matched.length === 1 ? 'entry' : 'entries'} ready ({dateFormat})
                       {analysis.skippedNotInRoster
-                        ? ` · ${analysis.skippedNotInRoster} non-Top-20 skipped`
+                        ? ` · ${analysis.skippedNotInRoster} non-roster skipped`
                         : ''}
                       {analysis.skippedDuplicate
                         ? ` · ${analysis.skippedDuplicate} duplicates skipped`
@@ -202,7 +202,7 @@ export function AdminPage({
                     )}
                     {analysis.unmatchedNames.length > 0 && (
                       <Notice intent="warning">
-                        Skipped names not matched to Top 20:{' '}
+                        Skipped names not matched to roster:{' '}
                         {analysis.unmatchedNames.slice(0, 8).join(', ')}
                         {analysis.unmatchedNames.length > 8
                           ? ` (+${analysis.unmatchedNames.length - 8} more)`

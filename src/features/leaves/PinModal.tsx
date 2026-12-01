@@ -38,8 +38,8 @@ export function PinModal({
     >
       <form id="portal-pin-form" className="stacked-form" onSubmit={handleSubmit} noValidate>
         <p className="muted">
-          Enter the HQ Admin PIN to plot or edit leaves, manage the Top 20 roster, and upload HRIS
-          CSV exports.
+          Enter the HQ Admin PIN to plot or edit leaves, manage the leadership roster, and upload
+          HRIS CSV exports.
         </p>
         <Field
           label="HQ Admin PIN"

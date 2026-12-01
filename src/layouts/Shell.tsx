@@ -13,7 +13,7 @@ import type { Screen, ThemeMode } from '../domain/models';
 
 const navigation = [
   { id: 'calendar', label: 'Leave Calendar', mobileLabel: 'Calendar', Icon: CalendarLtrRegular },
-  { id: 'roster', label: 'Top 20 Roster', mobileLabel: 'Top 20', Icon: PeopleTeamRegular },
+  { id: 'roster', label: 'Leadership Roster', mobileLabel: 'Roster', Icon: PeopleTeamRegular },
   { id: 'admin', label: 'HRIS Import', mobileLabel: 'HRIS Import', Icon: ArrowUploadRegular },
   { id: 'reports', label: 'Reports', mobileLabel: 'Reports', Icon: DocumentTextRegular },
 ] as const;

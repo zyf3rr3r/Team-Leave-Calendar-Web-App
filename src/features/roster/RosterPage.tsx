@@ -29,8 +29,8 @@ export function RosterPage({
   return (
     <>
       <PageHeader
-        title="Top 20 Roster"
-        subtitle="Preselected Executive Management Team, Non-Executive Directors, and Key HQ Personnel."
+        title="Leadership Roster"
+        subtitle="Executive Management Team, Non-Executive Directors, and Key HQ Personnel."
         actionLabel={isAdmin ? 'Add Member' : undefined}
         onAction={isAdmin ? onAddMember : undefined}
       />

@@ -53,7 +53,7 @@ export function LeaveFormModal({
 
     if (!memberId || !roster.some((m) => m.id === memberId)) {
       setErrorField('member');
-      setErrorMessage('Please select a Top 20 member.');
+      setErrorMessage('Please select a roster member.');
       return;
     }
     if (!isDate(start)) {
@@ -96,7 +96,7 @@ export function LeaveFormModal({
     >
       <form id="portal-leave-form" className="stacked-form" onSubmit={handleSubmit} noValidate>
         <Field
-          label="Top 20 Member"
+          label="Roster Member"
           required
           validationState={errorField === 'member' ? 'error' : undefined}
           validationMessage={errorField === 'member' ? errorMessage : undefined}
