@@ -120,7 +120,7 @@ export function LoginPage({
 
       <main className="login-card" aria-labelledby="login-heading">
         <div className="login-brand">
-          <BrandLogo size={44} />
+          <BrandLogo size={54} />
           <div>
             <h1 id="login-heading">IDG Shared Calendar Portal</h1>
             <p>Leadership leave schedule for BOD, EMT, SMT, and HQ Key Personnel.</p>

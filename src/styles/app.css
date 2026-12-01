@@ -281,6 +281,13 @@ button:disabled {
 
 .brand-mark-img {
   background: transparent;
+  border-radius: 6px;
+}
+
+.app-theme[data-theme='dark'] .brand-mark-img,
+.app-theme[data-theme='contrast'] .brand-mark-img {
+  background: #ffffff;
+  padding: 3px;
 }
 
 .brand-mark-img img {

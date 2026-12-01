@@ -52,7 +52,7 @@ export function Shell({
       </a>
       <header className="top-bar">
         <div className="wordmark">
-          <BrandLogo size={32} />
+          <BrandLogo size={38} />
           <span>IDG Shared Calendar Portal</span>
         </div>
         <div className="top-controls">

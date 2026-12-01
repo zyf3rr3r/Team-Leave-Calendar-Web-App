@@ -1,11 +1,17 @@
 import { useState } from 'react';
 
 const CONFIGURED_LOGO_URL =
-  typeof import.meta.env.VITE_IDG_LOGO_URL === 'string'
+  typeof import.meta.env.VITE_IDG_LOGO_URL === 'string' && import.meta.env.VITE_IDG_LOGO_URL.trim()
     ? import.meta.env.VITE_IDG_LOGO_URL.trim()
-    : '';
+    : './idg-logo.png';
 
-export function BrandLogo({ size = 32, logoSrc = CONFIGURED_LOGO_URL }: { size?: number; logoSrc?: string }) {
+export function BrandLogo({
+  size = 38,
+  logoSrc = CONFIGURED_LOGO_URL,
+}: {
+  size?: number;
+  logoSrc?: string;
+}) {
   const [imgFailed, setImgFailed] = useState(false);
 
   if (logoSrc && !imgFailed) {
