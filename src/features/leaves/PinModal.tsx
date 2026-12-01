@@ -1,6 +1,7 @@
 import { Button, Field, Input } from '@fluentui/react-components';
 import { useState, type FormEvent } from 'react';
 import { Modal } from '../../components/ui';
+import { DEFAULT_PIN } from '../../services/portal-storage';
 
 export function PinModal({
   expectedPin,
@@ -13,11 +14,16 @@ export function PinModal({
 }) {
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
+  const isDefaultPin = expectedPin === DEFAULT_PIN;
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (pin.trim() !== expectedPin) {
-      setError('Incorrect PIN. Try again (demo PIN: 1234).');
+      setError(
+        isDefaultPin
+          ? 'Incorrect PIN. Try again (demo PIN: 1234).'
+          : 'Incorrect PIN. Try again.',
+      );
       return;
     }
     onUnlock();
@@ -50,7 +56,7 @@ export function PinModal({
           <Input
             type="password"
             autoComplete="off"
-            placeholder="Enter PIN (demo: 1234)"
+            placeholder={isDefaultPin ? 'Enter PIN (demo: 1234)' : 'Enter HQ Admin PIN'}
             value={pin}
             autoFocus
             onChange={(_, data) => {

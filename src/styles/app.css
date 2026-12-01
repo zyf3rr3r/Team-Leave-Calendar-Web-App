@@ -71,6 +71,10 @@ button:disabled {
   --danger-text: #9f1239;
   --ok-bg: #e7f6ee;
   --ok-text: #14532d;
+  --brand-bg: #003057;
+  --brand-ink: #ffffff;
+  --toast-bg: #00213d;
+  --toast-text: #ffffff;
   --shadow-dialog: 0 12px 28px rgba(15, 23, 42, 0.22);
   color: var(--ink);
   background: var(--canvas);
@@ -105,6 +109,10 @@ button:disabled {
   --danger-text: #fda4af;
   --ok-bg: #143223;
   --ok-text: #86efac;
+  --brand-bg: #1d4ed8;
+  --brand-ink: #ffffff;
+  --toast-bg: #111827;
+  --toast-text: #f9fafb;
   --shadow-dialog: 0 14px 32px rgba(0, 0, 0, 0.5);
 }
 
@@ -135,6 +143,10 @@ button:disabled {
   --danger-text: #ffffff;
   --ok-bg: #0e3a24;
   --ok-text: #d8ffec;
+  --brand-bg: #1d4ed8;
+  --brand-ink: #ffffff;
+  --toast-bg: #000000;
+  --toast-text: #ffffff;
   --shadow-dialog: 0 0 0 2px #ffffff;
 }
 
@@ -192,8 +204,8 @@ button:disabled {
   place-items: center;
   inline-size: 32px;
   block-size: 32px;
-  background: #003057;
-  color: #ffffff;
+  background: var(--brand-bg);
+  color: var(--brand-ink);
   border-radius: 7px;
   font-size: 19px;
   flex: none;
@@ -625,7 +637,9 @@ button:disabled {
 }
 
 .app-theme[data-theme='contrast'] .calendar-grid .fc .fc-daygrid-event,
-.app-theme[data-theme='contrast'] .tl-bar {
+.app-theme[data-theme='contrast'] .tl-bar,
+.app-theme[data-theme='contrast'] .group-tag,
+.app-theme[data-theme='contrast'] .tier-avatar {
   border: 1px solid #ffffff;
 }
 
@@ -879,7 +893,7 @@ button:disabled {
 
 .tl-grid {
   display: grid;
-  min-width: 960px;
+  min-width: 1088px;
 }
 
 .tl-row-fragment {
@@ -1305,8 +1319,8 @@ button:disabled {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: #00213d;
-  color: #ffffff;
+  background: var(--toast-bg);
+  color: var(--toast-text);
   border-radius: 6px;
   padding: 10px 16px;
   font-size: 0.85rem;
@@ -1396,6 +1410,19 @@ button:disabled {
   }
   .page-header h1 {
     font-size: 1.4rem;
+  }
+  .page-header p {
+    display: none;
+  }
+  .top-bar button,
+  .calendar-toolbar button,
+  .calendar-filters button,
+  .calendar-filters select,
+  .calendar-filters input,
+  .day-panel-actions button,
+  .toast button {
+    min-height: 44px;
+    min-width: 44px;
   }
   .date-navigation {
     flex-wrap: wrap;

@@ -40,7 +40,9 @@ export function AdminPage({
 
   const [dateFormat, setDateFormat] = useState<CsvDateFormat>('DMY');
   const [analysis, setAnalysis] = useState<CsvImportAnalysis | null>(null);
+  const [jsonError, setJsonError] = useState('');
   const [newPin, setNewPin] = useState('');
+  const [pinError, setPinError] = useState('');
   const [resetArmed, setResetArmed] = useState(false);
 
   useEffect(() => {
@@ -111,17 +113,18 @@ export function AdminPage({
 
   function handleJsonFile(file?: File) {
     if (!file) return;
+    setJsonError('');
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const clean = sanitizeSnapshot(JSON.parse(String(reader.result ?? '')));
         if (!clean) {
-          onToast('Invalid JSON backup format.');
+          setJsonError('Invalid JSON backup format. Expected roster and leaves arrays.');
           return;
         }
         onRestoreBackup(clean);
       } catch {
-        onToast('Could not parse JSON backup file.');
+        setJsonError('Could not parse JSON backup file.');
       }
     };
     reader.readAsText(file);
@@ -174,7 +177,7 @@ export function AdminPage({
             </div>
 
             {analysis && (
-              <div className="import-preview">
+              <div className="import-preview" aria-live="polite">
                 {analysis.error ? (
                   <Notice intent="error">{analysis.error}</Notice>
                 ) : (
@@ -257,6 +260,7 @@ export function AdminPage({
                 }}
               />
             </div>
+            {jsonError && <Notice intent="error">{jsonError}</Notice>}
           </div>
         </section>
 
@@ -269,22 +273,30 @@ export function AdminPage({
             </p>
           </div>
           <div className="admin-card-body">
-            <Field label="Update HQ Admin PIN">
+            <Field
+              label="Update HQ Admin PIN"
+              validationState={pinError ? 'error' : undefined}
+              validationMessage={pinError || undefined}
+            >
               <div className="upload-row">
                 <Input
                   type="password"
                   maxLength={12}
                   placeholder="New 4+ digit PIN"
                   value={newPin}
-                  onChange={(_, data) => setNewPin(data.value)}
+                  onChange={(_, data) => {
+                    setNewPin(data.value);
+                    if (pinError) setPinError('');
+                  }}
                 />
                 <Button
                   onClick={() => {
                     const trimmed = newPin.trim();
                     if (trimmed.length < 4) {
-                      onToast('PIN must be at least 4 characters.');
+                      setPinError('PIN must be at least 4 characters.');
                       return;
                     }
+                    setPinError('');
                     onUpdatePin(trimmed);
                     setNewPin('');
                   }}

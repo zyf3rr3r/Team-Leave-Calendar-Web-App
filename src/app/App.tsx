@@ -65,7 +65,13 @@ const idgLightTheme = {
   colorBrandBackgroundPressed: '#052749',
 };
 
-const idgDarkTheme = createDarkTheme(idgBrand);
+const idgDarkTheme = {
+  ...createDarkTheme(idgBrand),
+  colorBrandBackground: '#1d4ed8',
+  colorBrandBackgroundHover: '#1e40af',
+  colorBrandBackgroundPressed: '#1e3a8a',
+  colorNeutralForegroundOnBrand: '#ffffff',
+};
 
 function generateId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -83,7 +89,14 @@ export function App() {
   useEffect(() => {
     function onStorage(event: StorageEvent) {
       if (event.key !== null && event.key !== STORAGE_KEY) return;
-      setSnapshot(loadPortalData(todayIso));
+      const next = loadPortalData(todayIso);
+      setSnapshot(next);
+      setOverlay((current) => {
+        if (current?.kind === 'detail' && !next.leaves.some((l) => l.id === current.leaveId)) {
+          return undefined;
+        }
+        return current;
+      });
     }
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);

@@ -3,7 +3,7 @@ import type { DayCellContentArg } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import FullCalendar from '@fullcalendar/react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DateNavigation } from '../../components/DateNavigation';
 import { Empty, GroupTag, PageHeader, Person, tierClass } from '../../components/ui';
 import {
@@ -122,38 +122,40 @@ export function CalendarPage({
     }
   }
 
-  function stepPeriod(delta: number) {
-    if (view === 'month' || view === 'week') {
-      const api = calendar.current?.getApi();
-      if (api) {
-        if (delta < 0) api.prev();
-        else api.next();
-        const nextIso = api.getDate().toISOString().slice(0, 10);
-        setCursorIso(nextIso);
-        setSelected(nextIso);
-        return;
+  const stepPeriod = useCallback(
+    (delta: number) => {
+      if (view === 'month' || view === 'week') {
+        const api = calendar.current?.getApi();
+        if (api) {
+          if (delta < 0) api.prev();
+          else api.next();
+          const nextIso = api.getDate().toISOString().slice(0, 10);
+          setCursorIso(nextIso);
+          setSelected(nextIso);
+          return;
+        }
       }
-    }
-    const nextIso = shiftMonthIso(cursorIso, delta);
-    setCursorIso(nextIso);
-    setSelected(nextIso);
-  }
+      const nextIso = shiftMonthIso(cursorIso, delta);
+      setCursorIso(nextIso);
+      setSelected(nextIso);
+    },
+    [cursorIso, view],
+  );
 
-  function jumpToToday() {
+  const jumpToToday = useCallback(() => {
     setCursorIso(todayIso);
     setSelected(todayIso);
     if (view === 'month' || view === 'week') {
       calendar.current?.getApi().gotoDate(todayIso);
     }
-  }
+  }, [todayIso, view]);
 
   function switchView(nextView: CalendarViewMode) {
+    const wasFullCalendar = view === 'month' || view === 'week';
     setView(nextView);
-    if (nextView === 'month' || nextView === 'week') {
+    if (wasFullCalendar && (nextView === 'month' || nextView === 'week')) {
       const fcView = nextView === 'month' ? 'dayGridMonth' : 'dayGridWeek';
-      queueMicrotask(() => {
-        calendar.current?.getApi().changeView(fcView, selected);
-      });
+      calendar.current?.getApi().changeView(fcView, selected);
     }
   }
 
@@ -162,7 +164,14 @@ export function CalendarPage({
       if (event.ctrlKey || event.metaKey || event.altKey || modalOpen) return;
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
 
       if (event.key === '[') {
         stepPeriod(-1);
@@ -178,7 +187,7 @@ export function CalendarPage({
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  });
+  }, [isAdmin, jumpToToday, modalOpen, openPlot, selected, stepPeriod]);
 
   function renderDayCell(arg: DayCellContentArg) {
     const iso = arg.date.toISOString().slice(0, 10);
@@ -352,7 +361,7 @@ export function CalendarPage({
                 height="auto"
                 fixedWeekCount={false}
                 dayHeaderFormat={{ weekday: 'short' }}
-                dayMaxEvents={3}
+                dayMaxEvents={5}
                 displayEventTime={false}
                 selectable={isAdmin}
                 selectMinDistance={8}
@@ -395,11 +404,16 @@ export function CalendarPage({
           {view === 'timeline' &&
             (filteredRoster.length ? (
               <>
-                <div className="coverage-scroll">
+                <div
+                  className="coverage-scroll"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Monthly leadership timeline"
+                >
                   <div
                     className="tl-grid"
                     style={{
-                      gridTemplateColumns: `220px repeat(${monthDaysCount}, minmax(26px, 1fr))`,
+                      gridTemplateColumns: `220px repeat(${monthDaysCount}, minmax(28px, 1fr))`,
                     }}
                   >
                     <div className="tl-corner">
@@ -586,7 +600,7 @@ function FragmentGroupTimeline({
               className="tl-track"
               style={{
                 gridColumn: '2 / -1',
-                gridTemplateColumns: `repeat(${monthDaysCount}, minmax(26px, 1fr))`,
+                gridTemplateColumns: `repeat(${monthDaysCount}, minmax(28px, 1fr))`,
               }}
             >
               {timelineDays.map((info) => (

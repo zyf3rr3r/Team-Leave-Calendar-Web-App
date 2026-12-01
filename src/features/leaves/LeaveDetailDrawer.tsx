@@ -1,5 +1,5 @@
 import { Button } from '@fluentui/react-components';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Panel } from '../../components/ui';
 import { calendarDaysInclusive, countWeekdaysInclusive, dateRange } from '../../domain/dates';
 import { GROUP_LABELS, type LeaveEntry, type RosterMember } from '../../domain/models';
@@ -20,6 +20,13 @@ export function LeaveDetailDrawer({
   onDelete: (leave: LeaveEntry) => void;
 }) {
   const [armedDelete, setArmedDelete] = useState(false);
+
+  useEffect(() => {
+    if (!armedDelete) return;
+    const timer = window.setTimeout(() => setArmedDelete(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [armedDelete]);
+
   const calDays = calendarDaysInclusive(leave.start, leave.end);
   const workDays = countWeekdaysInclusive(leave.start, leave.end);
 

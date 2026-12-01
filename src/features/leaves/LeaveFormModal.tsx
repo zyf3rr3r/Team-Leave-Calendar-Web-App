@@ -25,22 +25,29 @@ export function LeaveFormModal({
   const [start, setStart] = useState(editing?.start ?? initialStart);
   const [end, setEnd] = useState(editing?.end ?? initialEnd);
   const [notes, setNotes] = useState(editing?.notes ?? '');
-  const [errorField, setErrorField] = useState<'member' | 'start' | 'end' | null>(null);
-  const [errorMessage, setErrorMessage] = useState('');
+  const [errors, setErrors] = useState<{ member?: string; start?: string; end?: string }>({});
 
   const calDays = calendarDaysInclusive(start, end);
   const workDays = countWeekdaysInclusive(start, end);
 
+  const selectedMember = roster.find((m) => m.id === memberId);
   const overlappingNames: string[] = [];
+  let hasSameMemberOverlap = false;
   if (calDays > 0) {
     const seen = new Set<string>();
     for (const leave of existingLeaves) {
-      if (leave.id === editing?.id || leave.memberId === memberId) continue;
-      if (leave.start <= end && leave.end >= start && !seen.has(leave.memberId)) {
-        const m = roster.find((r) => r.id === leave.memberId);
-        if (m) {
-          seen.add(m.id);
-          overlappingNames.push(m.name);
+      if (leave.id === editing?.id) continue;
+      if (leave.start <= end && leave.end >= start) {
+        if (leave.memberId === memberId) {
+          hasSameMemberOverlap = true;
+          continue;
+        }
+        if (!seen.has(leave.memberId)) {
+          const m = roster.find((r) => r.id === leave.memberId);
+          if (m) {
+            seen.add(m.id);
+            overlappingNames.push(m.name);
+          }
         }
       }
     }
@@ -48,29 +55,25 @@ export function LeaveFormModal({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setErrorField(null);
-    setErrorMessage('');
+    const nextErrors: { member?: string; start?: string; end?: string } = {};
 
     if (!memberId || !roster.some((m) => m.id === memberId)) {
-      setErrorField('member');
-      setErrorMessage('Please select a roster member.');
-      return;
+      nextErrors.member = 'Please select a roster member.';
     }
     if (!isDate(start)) {
-      setErrorField('start');
-      setErrorMessage('Please enter a valid start date.');
-      return;
+      nextErrors.start = 'Please enter a valid start date.';
     }
     if (!isDate(end)) {
-      setErrorField('end');
-      setErrorMessage('Please enter a valid end date.');
+      nextErrors.end = 'Please enter a valid end date.';
+    } else if (isDate(start) && end < start) {
+      nextErrors.end = 'End date must be on or after the start date.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
-    if (end < start) {
-      setErrorField('end');
-      setErrorMessage('End date must be on or after the start date.');
-      return;
-    }
+    setErrors({});
 
     onSave({
       id: editing?.id,
@@ -98,8 +101,8 @@ export function LeaveFormModal({
         <Field
           label="Roster Member"
           required
-          validationState={errorField === 'member' ? 'error' : undefined}
-          validationMessage={errorField === 'member' ? errorMessage : undefined}
+          validationState={errors.member ? 'error' : undefined}
+          validationMessage={errors.member}
         >
           <Select value={memberId} onChange={(_, data) => setMemberId(data.value)}>
             {GROUP_ORDER.map((groupKey) => {
@@ -122,8 +125,8 @@ export function LeaveFormModal({
           <Field
             label="Start Date"
             required
-            validationState={errorField === 'start' ? 'error' : undefined}
-            validationMessage={errorField === 'start' ? errorMessage : undefined}
+            validationState={errors.start ? 'error' : undefined}
+            validationMessage={errors.start}
           >
             <Input
               type="date"
@@ -138,8 +141,8 @@ export function LeaveFormModal({
           <Field
             label="End Date"
             required
-            validationState={errorField === 'end' ? 'error' : undefined}
-            validationMessage={errorField === 'end' ? errorMessage : undefined}
+            validationState={errors.end ? 'error' : undefined}
+            validationMessage={errors.end}
           >
             <Input type="date" value={end} onChange={(_, data) => setEnd(data.value)} />
           </Field>
@@ -162,6 +165,15 @@ export function LeaveFormModal({
             onChange={(_, data) => setNotes(data.value)}
           />
         </Field>
+
+        {hasSameMemberOverlap && (
+          <div role="status">
+            <Notice intent="warning">
+              Heads-up: {selectedMember?.name ?? 'This member'} already has plotted leave
+              overlapping these dates.
+            </Notice>
+          </div>
+        )}
 
         {overlappingNames.length > 0 && (
           <div role="status">

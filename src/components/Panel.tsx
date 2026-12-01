@@ -42,6 +42,8 @@ function DialogSurface({
       queueMicrotask(() => {
         if (trigger instanceof HTMLElement && trigger.isConnected) {
           trigger.focus({ preventScroll: true });
+        } else {
+          document.getElementById('main-content')?.focus({ preventScroll: true });
         }
       });
     };
