@@ -1,0 +1,83 @@
+import { Button } from '@fluentui/react-components';
+import { useState } from 'react';
+import { Panel } from '../../components/ui';
+import { calendarDaysInclusive, countWeekdaysInclusive, dateRange } from '../../domain/dates';
+import { GROUP_LABELS, type LeaveEntry, type RosterMember } from '../../domain/models';
+
+export function LeaveDetailDrawer({
+  leave,
+  member,
+  isAdmin,
+  close,
+  onEdit,
+  onDelete,
+}: {
+  leave: LeaveEntry;
+  member: RosterMember;
+  isAdmin: boolean;
+  close: () => void;
+  onEdit: (leave: LeaveEntry) => void;
+  onDelete: (leave: LeaveEntry) => void;
+}) {
+  const [armedDelete, setArmedDelete] = useState(false);
+  const calDays = calendarDaysInclusive(leave.start, leave.end);
+  const workDays = countWeekdaysInclusive(leave.start, leave.end);
+
+  return (
+    <Panel
+      title={member.name}
+      subtitle={`${member.role} · ${member.office}`}
+      close={close}
+      footer={
+        isAdmin ? (
+          <>
+            <Button appearance="primary" onClick={() => onEdit(leave)}>
+              Edit Leave
+            </Button>
+            <Button
+              appearance="secondary"
+              className={armedDelete ? 'btn-danger-armed' : 'btn-danger-soft'}
+              onClick={() => {
+                if (!armedDelete) {
+                  setArmedDelete(true);
+                  return;
+                }
+                onDelete(leave);
+              }}
+            >
+              {armedDelete ? 'Confirm Delete' : 'Delete'}
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
+      <dl className="request-facts">
+        <div>
+          <dt>Member</dt>
+          <dd>{member.name}</dd>
+        </div>
+        <div>
+          <dt>Group</dt>
+          <dd>{GROUP_LABELS[member.group]}</dd>
+        </div>
+        <div>
+          <dt>Dates</dt>
+          <dd>{dateRange(leave.start, leave.end)}</dd>
+        </div>
+        <div>
+          <dt>Duration</dt>
+          <dd>
+            {calDays} calendar {calDays === 1 ? 'day' : 'days'} ({workDays}{' '}
+            {workDays === 1 ? 'weekday' : 'weekdays'})
+          </dd>
+        </div>
+        {leave.notes && (
+          <div>
+            <dt>Note</dt>
+            <dd>{leave.notes}</dd>
+          </div>
+        )}
+      </dl>
+    </Panel>
+  );
+}

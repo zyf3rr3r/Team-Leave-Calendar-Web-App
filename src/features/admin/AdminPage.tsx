@@ -1,0 +1,317 @@
+import { Button, Field, Input, Select } from '@fluentui/react-components';
+import { useEffect, useRef, useState } from 'react';
+import { Notice, PageHeader } from '../../components/ui';
+import { analyzeHrisCsv, buildMonthExportCsv, csvSafeCell, type CsvImportAnalysis } from '../../domain/csv';
+import { dateRange } from '../../domain/dates';
+import type { CsvDateFormat, LeaveEntry, PortalSnapshot, RosterMember } from '../../domain/models';
+import { sanitizeSnapshot } from '../../services/portal-storage';
+
+function triggerDownload(filename: string, content: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function AdminPage({
+  snapshot,
+  todayIso,
+  onConfirmImportCsv,
+  onRestoreBackup,
+  onUpdatePin,
+  onResetDemo,
+  onToast,
+}: {
+  snapshot: PortalSnapshot;
+  todayIso: string;
+  onConfirmImportCsv: (rows: { memberId: string; start: string; end: string; notes: string }[]) => void;
+  onRestoreBackup: (next: PortalSnapshot) => void;
+  onUpdatePin: (nextPin: string) => void;
+  onResetDemo: () => void;
+  onToast: (message: string) => void;
+}) {
+  const csvInputRef = useRef<HTMLInputElement>(null);
+  const jsonInputRef = useRef<HTMLInputElement>(null);
+
+  const [dateFormat, setDateFormat] = useState<CsvDateFormat>('DMY');
+  const [analysis, setAnalysis] = useState<CsvImportAnalysis | null>(null);
+  const [newPin, setNewPin] = useState('');
+  const [resetArmed, setResetArmed] = useState(false);
+
+  useEffect(() => {
+    if (!resetArmed) return;
+    const timer = window.setTimeout(() => setResetArmed(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [resetArmed]);
+
+  function handleCsvFile(file?: File) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result ?? '');
+      setAnalysis(analyzeHrisCsv(text, snapshot.roster, snapshot.leaves, dateFormat));
+    };
+    reader.readAsText(file);
+  }
+
+  function handleDownloadTemplate() {
+    const y = Number(todayIso.slice(0, 4));
+    const m = Number(todayIso.slice(5, 7)) - 1;
+    const fmtDmy = (day: number) =>
+      `${String(day).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}/${y}`;
+    const sampleNames = snapshot.roster.slice(0, 2).map((r) => r.name);
+    const lines = [
+      ['Name', 'Start Date', 'End Date', 'Notes'].map(csvSafeCell).join(','),
+      [sampleNames[0] ?? 'Marcus Vance', fmtDmy(10), fmtDmy(13), 'HRIS Self-Service Export']
+        .map(csvSafeCell)
+        .join(','),
+      [sampleNames[1] ?? 'Nadia Al-Hashimi', fmtDmy(19), fmtDmy(24), 'Annual leave']
+        .map(csvSafeCell)
+        .join(','),
+      ['Non-Roster Staff Example', fmtDmy(10), fmtDmy(12), 'Skipped automatically']
+        .map(csvSafeCell)
+        .join(','),
+    ];
+    triggerDownload('hris-leave-template.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    onToast('Downloaded sample HRIS CSV template.');
+  }
+
+  function handleExportMonthCsv() {
+    const y = Number(todayIso.slice(0, 4));
+    const m = Number(todayIso.slice(5, 7)) - 1;
+    const { content, count } = buildMonthExportCsv(snapshot.roster, snapshot.leaves, y, m);
+    const ym = todayIso.slice(0, 7);
+    triggerDownload(`idg-top20-leave-${ym}.csv`, content, 'text/csv;charset=utf-8');
+    onToast(`Exported ${count} leave entries for ${ym}.`);
+  }
+
+  function handleExportJson() {
+    const payload = JSON.stringify(
+      {
+        exportedAt: new Date().toISOString(),
+        lastSyncAt: snapshot.lastSyncAt,
+        roster: snapshot.roster as RosterMember[],
+        leaves: snapshot.leaves as LeaveEntry[],
+      },
+      null,
+      2,
+    );
+    triggerDownload(
+      `idg-portal-leave-backup-${todayIso}.json`,
+      payload,
+      'application/json;charset=utf-8',
+    );
+    onToast('Exported JSON backup.');
+  }
+
+  function handleJsonFile(file?: File) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const clean = sanitizeSnapshot(JSON.parse(String(reader.result ?? '')));
+        if (!clean) {
+          onToast('Invalid JSON backup format.');
+          return;
+        }
+        onRestoreBackup(clean);
+      } catch {
+        onToast('Could not parse JSON backup file.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="HRIS Import & Admin"
+        subtitle="Upload plotted leaves exported from HRIS, export schedules, or manage HQ Admin settings."
+      />
+
+      <div className="admin-grid">
+        <section className="table-panel admin-card">
+          <div className="admin-card-head">
+            <h2>1-Click HRIS CSV Import</h2>
+            <p>
+              Upload a CSV exported from HRIS with columns like <code>Name</code>,{' '}
+              <code>Start Date</code>, and <code>End Date</code>. Only Top 20 roster matches are
+              imported.
+            </p>
+          </div>
+          <div className="admin-card-body">
+            <Field label="Slash Date Format" className="inline-field">
+              <Select
+                value={dateFormat}
+                onChange={(_, data) => setDateFormat(data.value as CsvDateFormat)}
+              >
+                <option value="DMY">DD/MM/YYYY (Dubai / UK / Intl)</option>
+                <option value="MDY">MM/DD/YYYY (US)</option>
+                <option value="AUTO">ISO / Auto (YYYY-MM-DD)</option>
+              </Select>
+            </Field>
+
+            <div className="upload-row">
+              <input
+                ref={csvInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                className="is-hidden"
+                onChange={(event) => {
+                  handleCsvFile(event.target.files?.[0]);
+                  event.target.value = '';
+                }}
+              />
+              <Button appearance="primary" onClick={() => csvInputRef.current?.click()}>
+                Choose HRIS CSV File
+              </Button>
+              <Button onClick={handleDownloadTemplate}>Download Sample CSV</Button>
+            </div>
+
+            {analysis && (
+              <div className="import-preview">
+                {analysis.error ? (
+                  <Notice intent="error">{analysis.error}</Notice>
+                ) : (
+                  <>
+                    <div>
+                      <strong>{analysis.matched.length}</strong> new leave{' '}
+                      {analysis.matched.length === 1 ? 'entry' : 'entries'} ready ({dateFormat})
+                      {analysis.skippedNotInRoster
+                        ? ` · ${analysis.skippedNotInRoster} non-Top-20 skipped`
+                        : ''}
+                      {analysis.skippedDuplicate
+                        ? ` · ${analysis.skippedDuplicate} duplicates skipped`
+                        : ''}
+                      {analysis.skippedInvalid
+                        ? ` · ${analysis.skippedInvalid} invalid dates skipped`
+                        : ''}
+                    </div>
+                    {analysis.matched.slice(0, 6).map((row, idx) => (
+                      <div key={`${row.memberId}-${row.start}-${idx}`}>
+                        {row.memberName}: <strong>{dateRange(row.start, row.end)}</strong>
+                      </div>
+                    ))}
+                    {analysis.matched.length > 6 && (
+                      <div className="muted">...and {analysis.matched.length - 6} more</div>
+                    )}
+                    {analysis.unmatchedNames.length > 0 && (
+                      <Notice intent="warning">
+                        Skipped names not matched to Top 20:{' '}
+                        {analysis.unmatchedNames.slice(0, 8).join(', ')}
+                        {analysis.unmatchedNames.length > 8
+                          ? ` (+${analysis.unmatchedNames.length - 8} more)`
+                          : ''}
+                      </Notice>
+                    )}
+                    <div className="upload-row">
+                      {analysis.matched.length > 0 && (
+                        <Button
+                          appearance="primary"
+                          size="small"
+                          onClick={() => {
+                            onConfirmImportCsv(analysis.matched);
+                            setAnalysis(null);
+                          }}
+                        >
+                          Confirm Import ({analysis.matched.length})
+                        </Button>
+                      )}
+                      <Button size="small" onClick={() => setAnalysis(null)}>
+                        Dismiss
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="table-panel admin-card">
+          <div className="admin-card-head">
+            <h2>Export &amp; Backup</h2>
+            <p>
+              Export the current month to Excel (CSV) or save/restore a full JSON snapshot of the
+              roster and plotted leaves.
+            </p>
+          </div>
+          <div className="admin-card-body">
+            <div className="upload-row">
+              <Button onClick={handleExportMonthCsv}>Export Month CSV</Button>
+              <Button onClick={handleExportJson}>Export JSON Backup</Button>
+              <Button onClick={() => jsonInputRef.current?.click()}>Import JSON</Button>
+              <input
+                ref={jsonInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="is-hidden"
+                onChange={(event) => {
+                  handleJsonFile(event.target.files?.[0]);
+                  event.target.value = '';
+                }}
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="table-panel admin-card">
+          <div className="admin-card-head">
+            <h2>HQ Admin PIN &amp; Prototype Reset</h2>
+            <p>
+              Changes in this prototype save in your browser. Update the demo PIN or reset sample
+              data below.
+            </p>
+          </div>
+          <div className="admin-card-body">
+            <Field label="Update HQ Admin PIN">
+              <div className="upload-row">
+                <Input
+                  type="password"
+                  maxLength={12}
+                  placeholder="New 4+ digit PIN"
+                  value={newPin}
+                  onChange={(_, data) => setNewPin(data.value)}
+                />
+                <Button
+                  onClick={() => {
+                    const trimmed = newPin.trim();
+                    if (trimmed.length < 4) {
+                      onToast('PIN must be at least 4 characters.');
+                      return;
+                    }
+                    onUpdatePin(trimmed);
+                    setNewPin('');
+                  }}
+                >
+                  Save PIN
+                </Button>
+              </div>
+            </Field>
+            <div className="admin-divider" />
+            <div className="upload-row">
+              <Button
+                className={resetArmed ? 'btn-danger-armed' : 'btn-danger-soft'}
+                onClick={() => {
+                  if (!resetArmed) {
+                    setResetArmed(true);
+                    return;
+                  }
+                  setResetArmed(false);
+                  onResetDemo();
+                }}
+              >
+                {resetArmed ? 'Confirm Reset?' : 'Reset Demo Data'}
+              </Button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}
