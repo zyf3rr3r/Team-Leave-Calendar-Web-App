@@ -8,24 +8,33 @@ import {
 } from '@fluentui/react-components';
 import { useEffect, useState } from 'react';
 import { formatLocalIso } from '../domain/dates';
-import type { LeaveEntry, LeadershipGroup, PortalSnapshot, RosterMember, Screen, ThemeMode } from '../domain/models';
+import type {
+  AuthSession,
+  LeaveEntry,
+  LeaveType,
+  LeadershipGroup,
+  PortalSnapshot,
+  RosterMember,
+  Screen,
+  ThemeMode,
+} from '../domain/models';
 import { AdminPage } from '../features/admin/AdminPage';
+import { LoginPage } from '../features/auth/LoginPage';
 import { CalendarPage } from '../features/calendar/CalendarPage';
 import { LeaveDetailDrawer } from '../features/leaves/LeaveDetailDrawer';
 import { LeaveFormModal } from '../features/leaves/LeaveFormModal';
-import { PinModal } from '../features/leaves/PinModal';
 import { MemberFormModal } from '../features/roster/MemberFormModal';
 import { RosterPage } from '../features/roster/RosterPage';
 import { Shell } from '../layouts/Shell';
 import { buildDefaultPortalLeaves, PORTAL_DEFAULT_ROSTER } from '../mocks/seed';
 import {
-  getInitialAdminUnlocked,
+  getAuthSession,
   getInitialTheme,
   getStoredPin,
   loadPortalData,
+  saveAuthSession,
   savePortalData,
   saveThemePreference,
-  setAdminSessionUnlocked,
   setStoredPin,
   STORAGE_KEY,
 } from '../services/portal-storage';
@@ -33,8 +42,7 @@ import {
 type Overlay =
   | { kind: 'detail'; leaveId: string }
   | { kind: 'leaveForm'; start: string; end: string; editing?: LeaveEntry }
-  | { kind: 'memberForm'; editing?: RosterMember }
-  | { kind: 'pin' };
+  | { kind: 'memberForm'; editing?: RosterMember };
 
 const THEME_SEQUENCE: ThemeMode[] = ['light', 'dark', 'contrast'];
 
@@ -80,16 +88,29 @@ export function App() {
   const [todayIso] = useState(() => formatLocalIso(new Date()));
   const [snapshot, setSnapshot] = useState<PortalSnapshot>(() => loadPortalData(todayIso));
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
-  const [isAdmin, setIsAdmin] = useState<boolean>(() => getInitialAdminUnlocked());
+  const [session, setSession] = useState<AuthSession | null>(() => getAuthSession());
   const [screen, setScreen] = useState<Screen>('calendar');
   const [overlay, setOverlay] = useState<Overlay>();
-  const [toast, setToast] = useState<{ message: string; undoSnapshot?: PortalSnapshot } | null>(null);
+  const [toast, setToast] = useState<{ message: string; undoSnapshot?: PortalSnapshot } | null>(
+    null,
+  );
+
+  const isAdmin = session?.role === 'admin';
+  const currentMemberId = session?.role === 'member' ? session.memberId : undefined;
+  const canPlotLeave = Boolean(session);
 
   useEffect(() => {
     function onStorage(event: StorageEvent) {
       if (event.key !== null && event.key !== STORAGE_KEY) return;
       const next = loadPortalData(todayIso);
       setSnapshot(next);
+      setSession((current) => {
+        if (current?.role === 'member' && !next.roster.some((m) => m.id === current.memberId)) {
+          saveAuthSession(null);
+          return null;
+        }
+        return current;
+      });
       setOverlay((current) => {
         if (current?.kind === 'detail' && !next.leaves.some((l) => l.id === current.leaveId)) {
           return undefined;
@@ -122,15 +143,30 @@ export function App() {
     saveThemePreference(next);
   }
 
-  function handleToggleAdmin() {
-    if (isAdmin) {
-      setIsAdmin(false);
-      setAdminSessionUnlocked(false);
-      if (screen === 'admin') setScreen('calendar');
-      setToast({ message: 'Switched to View-Only (SMT) mode.' });
-    } else {
-      setOverlay({ kind: 'pin' });
-    }
+  function handleLogin(nextSession: AuthSession) {
+    setSession(nextSession);
+    saveAuthSession(nextSession);
+    setScreen('calendar');
+    setOverlay(undefined);
+    setToast({
+      message:
+        nextSession.role === 'admin'
+          ? 'Signed in as HQ Admin.'
+          : `Signed in as ${nextSession.label}.`,
+    });
+  }
+
+  function handleSignOut() {
+    setSession(null);
+    saveAuthSession(null);
+    setScreen('calendar');
+    setOverlay(undefined);
+    setToast(null);
+  }
+
+  function canEditLeave(leave: LeaveEntry): boolean {
+    if (isAdmin) return true;
+    return Boolean(currentMemberId && leave.memberId === currentMemberId);
   }
 
   function handleSaveLeave(payload: {
@@ -138,22 +174,32 @@ export function App() {
     memberId: string;
     start: string;
     end: string;
+    leaveType: LeaveType;
     notes: string;
   }) {
-    const member = snapshot.roster.find((m) => m.id === payload.memberId);
+    const effectiveMemberId = !isAdmin && currentMemberId ? currentMemberId : payload.memberId;
+    const member = snapshot.roster.find((m) => m.id === effectiveMemberId);
     const nextLeaves = payload.id
       ? snapshot.leaves.map((l) =>
           l.id === payload.id
-            ? { id: l.id, memberId: payload.memberId, start: payload.start, end: payload.end, notes: payload.notes }
+            ? {
+                id: l.id,
+                memberId: effectiveMemberId,
+                start: payload.start,
+                end: payload.end,
+                leaveType: payload.leaveType,
+                notes: payload.notes,
+              }
             : l,
         )
       : [
           ...snapshot.leaves,
           {
             id: generateId('lv'),
-            memberId: payload.memberId,
+            memberId: effectiveMemberId,
             start: payload.start,
             end: payload.end,
+            leaveType: payload.leaveType,
             notes: payload.notes,
           },
         ];
@@ -168,6 +214,7 @@ export function App() {
   }
 
   function handleDeleteLeave(leave: LeaveEntry) {
+    if (!canEditLeave(leave)) return;
     const prev = {
       roster: snapshot.roster.map((m) => ({ ...m })),
       leaves: snapshot.leaves.map((l) => ({ ...l })),
@@ -185,6 +232,7 @@ export function App() {
   function handleSaveMember(payload: {
     id?: string;
     name: string;
+    initials: string;
     role: string;
     group: LeadershipGroup;
     office: string;
@@ -192,7 +240,14 @@ export function App() {
     const nextRoster = payload.id
       ? snapshot.roster.map((m) =>
           m.id === payload.id
-            ? { id: m.id, name: payload.name, role: payload.role, group: payload.group, office: payload.office }
+            ? {
+                id: m.id,
+                name: payload.name,
+                initials: payload.initials,
+                role: payload.role,
+                group: payload.group,
+                office: payload.office,
+              }
             : m,
         )
       : [
@@ -200,6 +255,7 @@ export function App() {
           {
             id: generateId('m'),
             name: payload.name,
+            initials: payload.initials,
             role: payload.role,
             group: payload.group,
             office: payload.office,
@@ -237,6 +293,20 @@ export function App() {
         ? teamsHighContrastTheme
         : idgLightTheme;
 
+  if (!session) {
+    return (
+      <FluentProvider theme={fluentTheme} className="app-theme" data-theme={theme}>
+        <LoginPage
+          roster={snapshot.roster}
+          expectedAdminPin={getStoredPin()}
+          theme={theme}
+          cycleTheme={cycleTheme}
+          onLogin={handleLogin}
+        />
+      </FluentProvider>
+    );
+  }
+
   const activeScreen = screen === 'admin' && !isAdmin ? 'calendar' : screen;
   const detailLeave =
     overlay?.kind === 'detail'
@@ -254,8 +324,8 @@ export function App() {
           setScreen(next === 'admin' && !isAdmin ? 'calendar' : next);
           setOverlay(undefined);
         }}
-        isAdmin={isAdmin}
-        toggleAdmin={handleToggleAdmin}
+        session={session}
+        onSignOut={handleSignOut}
         rosterCount={snapshot.roster.length}
         theme={theme}
         cycleTheme={cycleTheme}
@@ -266,11 +336,12 @@ export function App() {
             leaves={snapshot.leaves}
             todayIso={todayIso}
             lastSyncAt={snapshot.lastSyncAt}
-            isAdmin={isAdmin}
+            canPlotLeave={canPlotLeave}
+            currentMemberId={currentMemberId}
             modalOpen={Boolean(overlay)}
             openDetail={(leaveId) => setOverlay({ kind: 'detail', leaveId })}
             openPlot={(start = todayIso, end = start) => {
-              if (isAdmin) setOverlay({ kind: 'leaveForm', start, end });
+              if (canPlotLeave) setOverlay({ kind: 'leaveForm', start, end });
             }}
           />
         )}
@@ -301,6 +372,7 @@ export function App() {
                 memberId: row.memberId,
                 start: row.start,
                 end: row.end,
+                leaveType: row.leaveType,
                 notes: row.notes,
               }));
               const syncStamp = new Date().toLocaleDateString('en-US', {
@@ -359,7 +431,7 @@ export function App() {
           <LeaveDetailDrawer
             leave={detailLeave}
             member={detailMember}
-            isAdmin={isAdmin}
+            canEdit={canEditLeave(detailLeave)}
             close={() => setOverlay(undefined)}
             onEdit={(leave) =>
               setOverlay({ kind: 'leaveForm', start: leave.start, end: leave.end, editing: leave })
@@ -368,13 +440,14 @@ export function App() {
           />
         )}
 
-        {overlay?.kind === 'leaveForm' && isAdmin && (
+        {overlay?.kind === 'leaveForm' && canPlotLeave && (
           <LeaveFormModal
             roster={snapshot.roster}
             existingLeaves={snapshot.leaves}
             editing={overlay.editing}
             initialStart={overlay.start}
             initialEnd={overlay.end}
+            lockedMemberId={isAdmin ? undefined : currentMemberId}
             close={() => setOverlay(undefined)}
             onSave={handleSaveLeave}
           />
@@ -385,19 +458,6 @@ export function App() {
             editing={overlay.editing}
             close={() => setOverlay(undefined)}
             onSave={handleSaveMember}
-          />
-        )}
-
-        {overlay?.kind === 'pin' && (
-          <PinModal
-            expectedPin={getStoredPin()}
-            close={() => setOverlay(undefined)}
-            onUnlock={() => {
-              setIsAdmin(true);
-              setAdminSessionUnlocked(true);
-              setOverlay(undefined);
-              setToast({ message: 'HQ Admin mode unlocked.' });
-            }}
           />
         )}
       </Shell>

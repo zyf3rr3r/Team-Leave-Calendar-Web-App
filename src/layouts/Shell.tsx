@@ -4,11 +4,12 @@ import {
   CalendarLtrRegular,
   DarkThemeRegular,
   PeopleTeamRegular,
-  ShieldCheckmarkRegular,
+  SignOutRegular,
   WeatherSunnyRegular,
 } from '@fluentui/react-icons';
 import type { ReactNode } from 'react';
-import type { Screen, ThemeMode } from '../domain/models';
+import { BrandLogo } from '../components/BrandLogo';
+import type { AuthSession, Screen, ThemeMode } from '../domain/models';
 
 const navigation = [
   { id: 'calendar', label: 'Leave Calendar', mobileLabel: 'Calendar', Icon: CalendarLtrRegular },
@@ -19,8 +20,8 @@ const navigation = [
 export function Shell({
   screen,
   navigate,
-  isAdmin,
-  toggleAdmin,
+  session,
+  onSignOut,
   rosterCount,
   theme,
   cycleTheme,
@@ -28,13 +29,14 @@ export function Shell({
 }: {
   screen: Screen;
   navigate: (screen: Screen) => void;
-  isAdmin: boolean;
-  toggleAdmin: () => void;
+  session: AuthSession;
+  onSignOut: () => void;
   rosterCount: number;
   theme: ThemeMode;
   cycleTheme: () => void;
   children: ReactNode;
 }) {
+  const isAdmin = session.role === 'admin';
   const allowed = navigation.filter((item) => item.id !== 'admin' || isAdmin);
   const nextThemeLabel =
     theme === 'light'
@@ -50,22 +52,32 @@ export function Shell({
       </a>
       <header className="top-bar">
         <div className="wordmark">
-          <span className="brand-mark" aria-hidden>
-            <ShieldCheckmarkRegular />
-          </span>
-          <span>IDG Employee Portal</span>
+          <BrandLogo size={32} />
+          <span>IDG Shared Calendar Portal</span>
         </div>
         <div className="top-controls">
           <span className={`access-pill${isAdmin ? ' is-admin' : ''}`}>
-            {isAdmin ? 'HQ Admin' : 'View-Only (SMT)'}
+            {isAdmin ? 'HQ Admin' : session.label}
           </span>
-          <Button size="small" onClick={toggleAdmin}>
-            {isAdmin ? 'Lock Admin' : 'HQ Admin'}
+          <Button
+            size="small"
+            icon={<SignOutRegular />}
+            onClick={onSignOut}
+          >
+            Sign Out
           </Button>
           <Button
             size="small"
-            appearance="subtle"
-            icon={theme === 'dark' ? <WeatherSunnyRegular /> : <DarkThemeRegular />}
+            appearance="secondary"
+            className="theme-toggle-btn"
+            style={{ color: theme === 'dark' ? '#ffffff' : 'var(--ink)' }}
+            icon={
+              theme === 'dark' ? (
+                <WeatherSunnyRegular style={{ color: '#ffffff' }} />
+              ) : (
+                <DarkThemeRegular />
+              )
+            }
             aria-label={nextThemeLabel}
             title="Cycle theme (Light / Dark / High Contrast)"
             onClick={cycleTheme}

@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T20:58:00Z",
+  "title": "Design System: IDG Shared Calendar Portal",
+  "extensions": {
+    "colorMeta": {
+      "idg-navy": {
+        "role": "primary",
+        "displayName": "IDG Deep Navy",
+        "canonical": "#003057",
+        "tonalRamp": ["#021222", "#041d36", "#003057", "#0a4676", "#1969a8", "#4ea3e6", "#add9fa", "#e8f4fe"]
+      },
+      "leave-annual": {
+        "role": "secondary",
+        "displayName": "Annual Leave Navy",
+        "canonical": "#003057",
+        "tonalRamp": ["#021222", "#002240", "#003057", "#0a4676", "#1d4ed8", "#60a5fa", "#bfdbfe", "#eff6ff"]
+      },
+      "leave-sick": {
+        "role": "secondary",
+        "displayName": "Sick Leave Crimson",
+        "canonical": "#b91c1c",
+        "tonalRamp": ["#450a0a", "#7f1d1d", "#991b1b", "#b91c1c", "#dc2626", "#f87171", "#fecaca", "#fef2f2"]
+      },
+      "leave-travel": {
+        "role": "secondary",
+        "displayName": "Business Travel Teal",
+        "canonical": "#0f5b78",
+        "tonalRamp": ["#042f2e", "#083344", "#0a455c", "#0f5b78", "#0e7490", "#22d3ee", "#a5f3fc", "#ecfeff"]
+      },
+      "leave-toil": {
+        "role": "secondary",
+        "displayName": "TOIL Royal Purple",
+        "canonical": "#6d28d9",
+        "tonalRamp": ["#2e1065", "#4c1d95", "#5b21b6", "#6d28d9", "#7c3aed", "#a78bfa", "#ddd6fe", "#f5f3ff"]
+      },
+      "leave-holiday": {
+        "role": "secondary",
+        "displayName": "Holiday Cover Amber",
+        "canonical": "#b45309",
+        "tonalRamp": ["#451a03", "#78350f", "#92400e", "#b45309", "#d97706", "#fbbf24", "#fde68a", "#fffbeb"]
+      },
+      "canvas-mist": {
+        "role": "neutral",
+        "displayName": "Canvas Mist",
+        "canonical": "#f7f7fa",
+        "tonalRamp": ["#1c1e24", "#242730", "#3a3f4d", "#566074", "#94a3b8", "#cbd5e1", "#f4f6f9", "#ffffff"]
+      }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "Workspace page headers (Leave Calendar, Leadership Roster, HRIS Import)." },
+      "title": { "displayName": "Title", "purpose": "Month/Week date navigation headings, modal titles, and selected-day headers." },
+      "body": { "displayName": "Body", "purpose": "Table cells, form fields, navigation items, and drawer metadata." },
+      "label": { "displayName": "Label", "purpose": "Centered leave bar labels, week tags, code badges, and filter controls." }
+    },
+    "shadows": [
+      { "name": "dialog-light", "value": "0 12px 28px rgba(15, 23, 42, 0.22)", "purpose": "Modal dialogs, drawers, and floating Undo toasts in Light theme." },
+      { "name": "dialog-dark", "value": "0 14px 32px rgba(0, 0, 0, 0.5)", "purpose": "Modal dialogs and toasts in Dark theme." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "780px" },
+      { "name": "tablet", "value": "1200px" },
+      { "name": "max-workspace", "value": "1760px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action CTA in IDG Deep Navy.",
+      "html": "<button class=\"ds-btn-primary\">+ Plot Leave</button>",
+      "css": ".ds-btn-primary { background: #003057; color: #ffffff; border: 1px solid transparent; border-radius: 4px; padding: 7px 14px; font-size: 0.875rem; font-weight: 600; cursor: pointer; } .ds-btn-primary:hover { background: #0a4676; } .ds-btn-primary:focus-visible { outline: 2px solid #003057; outline-offset: 2px; }"
+    },
+    {
+      "name": "Centered Leave Bar",
+      "kind": "custom",
+      "refersTo": "leave-bar",
+      "description": "Multi-day leave bar with centered 2-letter code and name.",
+      "html": "<div class=\"ds-leave-bar\">MV &middot; Marcus Vance</div>",
+      "css": ".ds-leave-bar { background: #003057; color: #ffffff; border-radius: 4px; padding: 4px 10px; font-size: 0.78rem; font-weight: 600; text-align: center; cursor: pointer; } .ds-leave-bar:hover { background: #002240; }"
+    },
+    {
+      "name": "Leadership Group Tag",
+      "kind": "chip",
+      "refersTo": "group-tag",
+      "description": "Neutral outlined pill for BOD, EMT, SMT, and HKP.",
+      "html": "<span class=\"ds-group-tag\">Executive Management Team (EMT)</span>",
+      "css": ".ds-group-tag { display: inline-block; background: #f4f6f9; color: #1e2430; border: 1px solid #94a3b8; border-radius: 999px; padding: 2px 8px; font-size: 0.75rem; font-weight: 600; }"
+    },
+    {
+      "name": "Leave Classification Tag",
+      "kind": "chip",
+      "refersTo": "leave-bar",
+      "description": "Color-coded pill for the five leave classifications.",
+      "html": "<span class=\"ds-leave-tag\">Business Travel</span>",
+      "css": ".ds-leave-tag { display: inline-block; background: #0f5b78; color: #ffffff; border-radius: 999px; padding: 2px 8px; font-size: 0.75rem; font-weight: 600; }"
+    },
+    {
+      "name": "2-Letter Code Badge",
+      "kind": "chip",
+      "refersTo": "group-tag",
+      "description": "Compact uppercase 2-letter executive abbreviation badge.",
+      "html": "<span class=\"ds-code-badge\">MV</span>",
+      "css": ".ds-code-badge { display: inline-grid; place-items: center; min-width: 32px; padding: 2px 7px; border-radius: 5px; background: #f4f6f9; border: 1px solid #cbd5e1; color: #1e2430; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; }"
+    },
+    {
+      "name": "Sidebar Navigation Item",
+      "kind": "nav",
+      "refersTo": "panel-card",
+      "description": "Active workspace navigation item with navy tint.",
+      "html": "<button class=\"ds-nav-item\">Leave Calendar</button>",
+      "css": ".ds-nav-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 11px; border: 1px solid transparent; border-radius: 6px; background: #e7f0f9; color: #003057; font-size: 0.875rem; font-weight: 650; text-align: left; cursor: pointer; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Executive Operations Board",
+    "overview": "IDG Shared Calendar Portal is designed as a calm, authoritative operational board for senior leadership across Dubai HQ and regional offices. Every screen privileges immediate visual scanning over decoration: muted neutral surfaces hold the calendar grid and roster tables, while saturated color is reserved exclusively for the five leave classifications and primary actions.",
+    "keyCharacteristics": [
+      "Neutral structural chrome paired with high-contrast 5-color leave classification bars.",
+      "Unambiguous separation between Leadership Group identity (neutral outlined tags) and Leave Classification (solid WCAG AA bars and pills).",
+      "Centered Code · Full Name bar labels for fast recognition across multi-day spans.",
+      "Full parity across Light, Dark, and High-Contrast themes with 44px mobile touch targets."
+    ],
+    "rules": [
+      {
+        "name": "The One-Meaning Color Rule",
+        "body": "Saturated chromatic fills on calendar views encode Leave Classification only. Leadership Groups (BOD, EMT, SMT, HKP) use neutral outlined pills so tier identity never collides visually with leave types.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three-Theme Token Rule",
+        "body": "Every semantic surface, bar, danger button, and toast action resolves from theme tokens across Light, Dark, and High-Contrast modes. Hardcoded hex overrides on interactive states are forbidden.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Numerals Rule",
+        "body": "All calendar day numbers, ISO week tags, roster counts, and date ranges use font-variant-numeric: tabular-nums so columns never jitter during navigation.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Calendar panels, roster tables, and admin cards sit flat on the canvas with 1px borders; only overlays and floating toasts cast elevation shadows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep leave bars and classification tags in the 5 semantic colors while keeping Leadership Group tags neutral and outlined.",
+      "Do center XX · Full Name inside all Month, Week, and Timeline leave bars.",
+      "Do enforce 44px minimum tap targets on all interactive controls at <= 780px.",
+      "Do maintain WCAG AA contrast (4.5:1 text, 3:1 boundaries) across Light, Dark, and High-Contrast themes."
+    ],
+    "donts": [
+      "Don't add gradients, glassmorphism, decorative glows, or endless pulse animations.",
+      "Don't color-code Leadership Group pills with the same fills as Leave Classifications.",
+      "Don't use em dashes or \"Top 20\" terminology anywhere in UI copy.",
+      "Don't add operational supervisor reporting tabs to this leadership calendar portal."
+    ]
+  }
+}

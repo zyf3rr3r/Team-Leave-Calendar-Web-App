@@ -1,28 +1,64 @@
 import { isDate } from '../domain/dates';
-import { GROUP_LABELS, type PortalSnapshot, type ThemeMode } from '../domain/models';
+import {
+  GROUP_LABELS,
+  LEAVE_TYPE_LABELS,
+  normalizeInitials,
+  parseLeaveType,
+  type AuthSession,
+  type LeadershipGroup,
+  type LeaveType,
+  type PortalSnapshot,
+  type ThemeMode,
+} from '../domain/models';
 import { buildDefaultPortalLeaves, PORTAL_DEFAULT_ROSTER } from '../mocks/seed';
 
 export const STORAGE_KEY = 'idg_employee_portal_leave_v3';
 export const PIN_KEY = 'idg_employee_portal_pin_v1';
-export const ADMIN_SESSION_KEY = 'idg_employee_portal_admin_unlocked';
+export const AUTH_SESSION_KEY = 'idg_shared_calendar_auth_session_v1';
 export const THEME_KEY = 'idg_employee_portal_theme_v1';
 export const DEFAULT_PIN = '1234';
+export const DEFAULT_MEMBER_PASSCODE = 'idg2026';
+
+function migrateGroup(rawGroup: unknown): LeadershipGroup {
+  const value = String(rawGroup ?? '').trim().toLowerCase();
+  if (value in GROUP_LABELS) return value as LeadershipGroup;
+  if (value === 'directors') return 'bod';
+  if (value === 'exec') return 'emt';
+  if (value === 'hq') return 'hkp';
+  return 'hkp';
+}
+
+function migrateLeaveType(rawType: unknown): LeaveType {
+  const value = String(rawType ?? '').trim().toLowerCase();
+  if (value in LEAVE_TYPE_LABELS) return value as LeaveType;
+  return parseLeaveType(value);
+}
 
 export function sanitizeSnapshot(raw: unknown): PortalSnapshot | null {
   if (!raw || typeof raw !== 'object') return null;
   const parsed = raw as Record<string, unknown>;
   if (!Array.isArray(parsed.roster) || !Array.isArray(parsed.leaves)) return null;
 
+  const seenIds = new Set<string>();
   const roster = parsed.roster
-    .filter((m): m is Record<string, unknown> => Boolean(m && typeof m === 'object' && (m as Record<string, unknown>).id && (m as Record<string, unknown>).name))
+    .filter((m): m is Record<string, unknown> => {
+      if (!m || typeof m !== 'object') return false;
+      const item = m as Record<string, unknown>;
+      const id = String(item.id ?? '').trim();
+      const name = String(item.name ?? '').trim();
+      if (!id || !name || seenIds.has(id)) return false;
+      seenIds.add(id);
+      return true;
+    })
     .map((m) => {
-      const grp = String(m.group ?? 'hq');
+      const name = String(m.name).trim();
       return {
-        id: String(m.id),
-        name: String(m.name).trim(),
-        role: String(m.role ?? 'Leadership').trim(),
-        office: String(m.office ?? 'Dubai HQ').trim(),
-        group: grp in GROUP_LABELS ? (grp as keyof typeof GROUP_LABELS) : 'hq',
+        id: String(m.id).trim(),
+        name,
+        initials: normalizeInitials(String(m.initials ?? ''), name),
+        role: String(m.role ?? 'Leadership').trim() || 'Leadership',
+        office: String(m.office ?? 'Dubai HQ').trim() || 'Dubai HQ',
+        group: migrateGroup(m.group),
       };
     });
 
@@ -49,6 +85,7 @@ export function sanitizeSnapshot(raw: unknown): PortalSnapshot | null {
         memberId: String(l.memberId),
         start: start <= end ? start : end,
         end: start <= end ? end : start,
+        leaveType: migrateLeaveType(l.leaveType),
         notes: String(l.notes ?? '').trim(),
       };
     });
@@ -136,18 +173,31 @@ export function saveThemePreference(theme: ThemeMode): void {
   }
 }
 
-export function getInitialAdminUnlocked(): boolean {
+export function getAuthSession(): AuthSession | null {
   try {
-    return window.sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+    const raw = window.sessionStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (parsed.role === 'admin' && typeof parsed.label === 'string') {
+      return { role: 'admin', label: parsed.label };
+    }
+    if (
+      parsed.role === 'member' &&
+      typeof parsed.memberId === 'string' &&
+      typeof parsed.label === 'string'
+    ) {
+      return { role: 'member', memberId: parsed.memberId, label: parsed.label };
+    }
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-export function setAdminSessionUnlocked(unlocked: boolean): void {
+export function saveAuthSession(session: AuthSession | null): void {
   try {
-    if (unlocked) window.sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
-    else window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    if (session) window.sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+    else window.sessionStorage.removeItem(AUTH_SESSION_KEY);
   } catch {
     // Ignore sessionStorage errors
   }

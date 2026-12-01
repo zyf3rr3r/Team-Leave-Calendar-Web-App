@@ -1,9 +1,21 @@
 import { Button, Field, Input, Select } from '@fluentui/react-components';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Notice, PageHeader } from '../../components/ui';
-import { analyzeHrisCsv, buildMonthExportCsv, csvSafeCell, type CsvImportAnalysis } from '../../domain/csv';
+import {
+  analyzeHrisCsv,
+  buildMonthExportCsv,
+  csvSafeCell,
+  type CsvImportAnalysis,
+} from '../../domain/csv';
 import { dateRange } from '../../domain/dates';
-import type { CsvDateFormat, LeaveEntry, PortalSnapshot, RosterMember } from '../../domain/models';
+import {
+  LEAVE_TYPE_SHORT_LABELS,
+  type CsvDateFormat,
+  type LeaveEntry,
+  type LeaveType,
+  type PortalSnapshot,
+  type RosterMember,
+} from '../../domain/models';
 import { sanitizeSnapshot } from '../../services/portal-storage';
 
 function triggerDownload(filename: string, content: string, mimeType: string) {
@@ -29,7 +41,15 @@ export function AdminPage({
 }: {
   snapshot: PortalSnapshot;
   todayIso: string;
-  onConfirmImportCsv: (rows: { memberId: string; start: string; end: string; notes: string }[]) => void;
+  onConfirmImportCsv: (
+    rows: {
+      memberId: string;
+      start: string;
+      end: string;
+      leaveType: LeaveType;
+      notes: string;
+    }[],
+  ) => void;
   onRestoreBackup: (next: PortalSnapshot) => void;
   onUpdatePin: (nextPin: string) => void;
   onResetDemo: () => void;
@@ -39,7 +59,11 @@ export function AdminPage({
   const jsonInputRef = useRef<HTMLInputElement>(null);
 
   const [dateFormat, setDateFormat] = useState<CsvDateFormat>('DMY');
+  const [exportMonth, setExportMonth] = useState(todayIso.slice(0, 7));
+  const [exportMonthError, setExportMonthError] = useState('');
   const [analysis, setAnalysis] = useState<CsvImportAnalysis | null>(null);
+  const [isReadingCsv, setIsReadingCsv] = useState(false);
+  const [isReadingJson, setIsReadingJson] = useState(false);
   const [jsonError, setJsonError] = useState('');
   const [newPin, setNewPin] = useState('');
   const [pinError, setPinError] = useState('');
@@ -53,10 +77,23 @@ export function AdminPage({
 
   function handleCsvFile(file?: File) {
     if (!file) return;
+    setIsReadingCsv(true);
     const reader = new FileReader();
     reader.onload = () => {
+      setIsReadingCsv(false);
       const text = String(reader.result ?? '');
       setAnalysis(analyzeHrisCsv(text, snapshot.roster, snapshot.leaves, dateFormat));
+    };
+    reader.onerror = () => {
+      setIsReadingCsv(false);
+      setAnalysis({
+        matched: [],
+        unmatchedNames: [],
+        skippedNotInRoster: 0,
+        skippedInvalid: 0,
+        skippedDuplicate: 0,
+        error: 'Could not read the selected CSV file. Check file permissions and try again.',
+      });
     };
     reader.readAsText(file);
   }
@@ -68,28 +105,54 @@ export function AdminPage({
       `${String(day).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}/${y}`;
     const sampleNames = snapshot.roster.slice(0, 2).map((r) => r.name);
     const lines = [
-      ['Name', 'Start Date', 'End Date', 'Notes'].map(csvSafeCell).join(','),
-      [sampleNames[0] ?? 'Marcus Vance', fmtDmy(10), fmtDmy(13), 'HRIS Self-Service Export']
+      ['Name', 'Classification', 'Start Date', 'End Date', 'Notes'].map(csvSafeCell).join(','),
+      [
+        sampleNames[0] ?? 'Marcus Vance',
+        'Annual Leave',
+        fmtDmy(10),
+        fmtDmy(13),
+        'HRIS Self-Service Export',
+      ]
         .map(csvSafeCell)
         .join(','),
-      [sampleNames[1] ?? 'Nadia Al-Hashimi', fmtDmy(19), fmtDmy(24), 'Annual leave']
+      [
+        sampleNames[1] ?? 'Nadia Al-Hashimi',
+        'Business Travel',
+        fmtDmy(19),
+        fmtDmy(24),
+        'Regional review',
+      ]
         .map(csvSafeCell)
         .join(','),
-      ['Non-Roster Staff Example', fmtDmy(10), fmtDmy(12), 'Skipped automatically']
+      [
+        'Non-Roster Staff Example',
+        'Sick Leave',
+        fmtDmy(10),
+        fmtDmy(12),
+        'Skipped automatically',
+      ]
         .map(csvSafeCell)
         .join(','),
     ];
-    triggerDownload('hris-leave-template.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    triggerDownload(
+      'hris-leave-template.csv',
+      '\uFEFF' + lines.join('\r\n'),
+      'text/csv;charset=utf-8',
+    );
     onToast('Downloaded sample HRIS CSV template.');
   }
 
   function handleExportMonthCsv() {
-    const y = Number(todayIso.slice(0, 4));
-    const m = Number(todayIso.slice(5, 7)) - 1;
+    if (!/^\d{4}-\d{2}$/.test(exportMonth)) {
+      setExportMonthError('Please enter a valid month in YYYY-MM format.');
+      return;
+    }
+    setExportMonthError('');
+    const y = Number(exportMonth.slice(0, 4));
+    const m = Number(exportMonth.slice(5, 7)) - 1;
     const { content, count } = buildMonthExportCsv(snapshot.roster, snapshot.leaves, y, m);
-    const ym = todayIso.slice(0, 7);
-    triggerDownload(`idg-leadership-leave-${ym}.csv`, content, 'text/csv;charset=utf-8');
-    onToast(`Exported ${count} leave entries for ${ym}.`);
+    triggerDownload(`idg-shared-calendar-${exportMonth}.csv`, content, 'text/csv;charset=utf-8');
+    onToast(`Exported ${count} leave entries for ${exportMonth}.`);
   }
 
   function handleExportJson() {
@@ -104,7 +167,7 @@ export function AdminPage({
       2,
     );
     triggerDownload(
-      `idg-portal-leave-backup-${todayIso}.json`,
+      `idg-shared-calendar-backup-${todayIso}.json`,
       payload,
       'application/json;charset=utf-8',
     );
@@ -114,8 +177,10 @@ export function AdminPage({
   function handleJsonFile(file?: File) {
     if (!file) return;
     setJsonError('');
+    setIsReadingJson(true);
     const reader = new FileReader();
     reader.onload = () => {
+      setIsReadingJson(false);
       try {
         const clean = sanitizeSnapshot(JSON.parse(String(reader.result ?? '')));
         if (!clean) {
@@ -127,7 +192,23 @@ export function AdminPage({
         setJsonError('Could not parse JSON backup file.');
       }
     };
+    reader.onerror = () => {
+      setIsReadingJson(false);
+      setJsonError('Could not read the selected backup file. Please try again.');
+    };
     reader.readAsText(file);
+  }
+
+  function handlePinSubmit(event: FormEvent) {
+    event.preventDefault();
+    const trimmed = newPin.trim();
+    if (trimmed.length < 4) {
+      setPinError('PIN must be at least 4 characters.');
+      return;
+    }
+    setPinError('');
+    onUpdatePin(trimmed);
+    setNewPin('');
   }
 
   return (
@@ -143,12 +224,12 @@ export function AdminPage({
             <h2>1-Click HRIS CSV Import</h2>
             <p>
               Upload a CSV exported from HRIS with columns like <code>Name</code>,{' '}
-              <code>Start Date</code>, and <code>End Date</code>. Only Key Personnel roster matches
-              are imported.
+              <code>Classification</code>, <code>Start Date</code>, and <code>End Date</code>. Only
+              Leadership Roster matches are imported.
             </p>
           </div>
           <div className="admin-card-body">
-            <Field label="Slash Date Format" className="inline-field">
+            <Field label="CSV Date Format" className="inline-field">
               <Select
                 value={dateFormat}
                 onChange={(_, data) => setDateFormat(data.value as CsvDateFormat)}
@@ -170,8 +251,12 @@ export function AdminPage({
                   event.target.value = '';
                 }}
               />
-              <Button appearance="primary" onClick={() => csvInputRef.current?.click()}>
-                Choose HRIS CSV File
+              <Button
+                appearance="primary"
+                disabled={isReadingCsv}
+                onClick={() => csvInputRef.current?.click()}
+              >
+                {isReadingCsv ? 'Reading CSV...' : 'Choose HRIS CSV File'}
               </Button>
               <Button onClick={handleDownloadTemplate}>Download Sample CSV</Button>
             </div>
@@ -197,7 +282,8 @@ export function AdminPage({
                     </div>
                     {analysis.matched.slice(0, 6).map((row, idx) => (
                       <div key={`${row.memberId}-${row.start}-${idx}`}>
-                        {row.memberName}: <strong>{dateRange(row.start, row.end)}</strong>
+                        {row.memberName} ({LEAVE_TYPE_SHORT_LABELS[row.leaveType]}):{' '}
+                        <strong>{dateRange(row.start, row.end)}</strong>
                       </div>
                     ))}
                     {analysis.matched.length > 6 && (
@@ -240,15 +326,32 @@ export function AdminPage({
           <div className="admin-card-head">
             <h2>Export &amp; Backup</h2>
             <p>
-              Export the current month to Excel (CSV) or save/restore a full JSON snapshot of the
-              roster and plotted leaves.
+              Export any month to Excel (CSV) or save/restore a full backup of the roster and
+              plotted leaves.
             </p>
           </div>
           <div className="admin-card-body">
+            <Field
+              label="Month to Export"
+              className="inline-field"
+              validationState={exportMonthError ? 'error' : undefined}
+              validationMessage={exportMonthError || undefined}
+            >
+              <Input
+                type="month"
+                value={exportMonth}
+                onChange={(_, data) => {
+                  setExportMonth(data.value);
+                  if (exportMonthError) setExportMonthError('');
+                }}
+              />
+            </Field>
             <div className="upload-row">
               <Button onClick={handleExportMonthCsv}>Export Month CSV</Button>
               <Button onClick={handleExportJson}>Export JSON Backup</Button>
-              <Button onClick={() => jsonInputRef.current?.click()}>Import JSON</Button>
+              <Button disabled={isReadingJson} onClick={() => jsonInputRef.current?.click()}>
+                {isReadingJson ? 'Reading Backup...' : 'Import JSON'}
+              </Button>
               <input
                 ref={jsonInputRef}
                 type="file"
@@ -273,38 +376,27 @@ export function AdminPage({
             </p>
           </div>
           <div className="admin-card-body">
-            <Field
-              label="Update HQ Admin PIN"
-              validationState={pinError ? 'error' : undefined}
-              validationMessage={pinError || undefined}
-            >
-              <div className="upload-row">
-                <Input
-                  type="password"
-                  maxLength={12}
-                  placeholder="New 4+ digit PIN"
-                  value={newPin}
-                  onChange={(_, data) => {
-                    setNewPin(data.value);
-                    if (pinError) setPinError('');
-                  }}
-                />
-                <Button
-                  onClick={() => {
-                    const trimmed = newPin.trim();
-                    if (trimmed.length < 4) {
-                      setPinError('PIN must be at least 4 characters.');
-                      return;
-                    }
-                    setPinError('');
-                    onUpdatePin(trimmed);
-                    setNewPin('');
-                  }}
-                >
-                  Save PIN
-                </Button>
-              </div>
-            </Field>
+            <form onSubmit={handlePinSubmit} noValidate>
+              <Field
+                label="Update HQ Admin PIN"
+                validationState={pinError ? 'error' : undefined}
+                validationMessage={pinError || undefined}
+              >
+                <div className="upload-row">
+                  <Input
+                    type="password"
+                    maxLength={12}
+                    placeholder="New 4+ digit PIN"
+                    value={newPin}
+                    onChange={(_, data) => {
+                      setNewPin(data.value);
+                      if (pinError) setPinError('');
+                    }}
+                  />
+                  <Button type="submit">Save PIN</Button>
+                </div>
+              </Field>
+            </form>
             <div className="admin-divider" />
             <div className="upload-row">
               <Button

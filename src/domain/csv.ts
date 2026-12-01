@@ -1,11 +1,20 @@
 import { calendarDaysInclusive, parseFlexibleDate } from './dates';
-import { GROUP_LABELS, type CsvDateFormat, type LeaveEntry, type RosterMember } from './models';
+import {
+  GROUP_LABELS,
+  LEAVE_TYPE_LABELS,
+  parseLeaveType,
+  type CsvDateFormat,
+  type LeaveEntry,
+  type LeaveType,
+  type RosterMember,
+} from './models';
 
 export interface ParsedCsvRow {
   memberId: string;
   memberName: string;
   start: string;
   end: string;
+  leaveType: LeaveType;
   notes: string;
 }
 
@@ -69,6 +78,8 @@ export function matchRosterMember(rawName: string, roster: RosterMember[]): Rost
   if (!clean) return null;
   const exact = roster.find((m) => normalizeName(m.name) === clean);
   if (exact) return exact;
+  const byCode = roster.filter((m) => m.initials.toLowerCase() === clean);
+  if (byCode.length === 1) return byCode[0];
   const partial = roster.filter((m) => {
     const n = normalizeName(m.name);
     return n.includes(clean) || clean.includes(n);
@@ -95,14 +106,32 @@ export function analyzeHrisCsv(
     };
   }
 
-  const headers = rows[0].map((h) => h.toLowerCase());
-  const nameIdx = headers.findIndex(
-    (h) => h.includes('name') || h.includes('employee') || h.includes('staff'),
+  const headers = rows[0].map((h) => h.trim().toLowerCase());
+  const findHeader = (exactPatterns: RegExp[], wordPatterns: RegExp[]) => {
+    const exact = headers.findIndex((h) => exactPatterns.some((re) => re.test(h)));
+    if (exact !== -1) return exact;
+    return headers.findIndex((h) => wordPatterns.some((re) => re.test(h)));
+  };
+
+  const nameIdx = findHeader(
+    [/^(employee\s*)?name$/, /^full\s*name$/, /^staff(\s*name)?$/, /^code$/],
+    [/\b(name|employee|staff)\b/],
   );
-  const startIdx = headers.findIndex((h) => h.includes('start') || h.includes('from'));
-  const endIdx = headers.findIndex((h) => h.includes('end') || h.includes('to'));
-  const noteIdx = headers.findIndex(
-    (h) => h.includes('note') || h.includes('remark') || h.includes('reason'),
+  const startIdx = findHeader(
+    [/^(start|from)\s*date$/, /^date\s*from$/, /^start$/, /^from$/],
+    [/\b(start|from)\b/],
+  );
+  const endIdx = findHeader(
+    [/^(end|to)\s*date$/, /^date\s*to$/, /^end$/, /^to$/],
+    [/\b(end|to)\b/],
+  );
+  const typeIdx = findHeader(
+    [/^(leave\s*)?(classification|type|category)$/],
+    [/\b(classification|type|category)\b/],
+  );
+  const noteIdx = findHeader(
+    [/^(notes?|remarks?|reason|comments?)$/],
+    [/\b(note|notes|remark|remarks|reason|comment|comments)\b/],
   );
 
   if (nameIdx === -1 || startIdx === -1 || endIdx === -1) {
@@ -154,6 +183,7 @@ export function analyzeHrisCsv(
       memberName: member.name,
       start,
       end,
+      leaveType: typeIdx !== -1 ? parseLeaveType(cols[typeIdx] ?? '') : 'annual',
       notes: noteIdx !== -1 ? String(cols[noteIdx] ?? '').trim() : '',
     });
   }
@@ -191,7 +221,17 @@ export function buildMonthExportCsv(
     .filter((l) => l.end >= monthStartIso && l.start <= monthEndIso)
     .sort((a, b) => a.start.localeCompare(b.start));
 
-  const header = ['Name', 'Role', 'Group', 'Start Date', 'End Date', 'Calendar Days', 'Notes'];
+  const header = [
+    'Code',
+    'Name',
+    'Role',
+    'Group',
+    'Classification',
+    'Start Date',
+    'End Date',
+    'Calendar Days',
+    'Notes',
+  ];
   const lines = [header.map(csvSafeCell).join(',')];
 
   for (const leave of rows) {
@@ -199,9 +239,11 @@ export function buildMonthExportCsv(
     if (!member) continue;
     lines.push(
       [
+        member.initials,
         member.name,
         member.role,
         GROUP_LABELS[member.group],
+        LEAVE_TYPE_LABELS[leave.leaveType],
         leave.start,
         leave.end,
         calendarDaysInclusive(leave.start, leave.end),

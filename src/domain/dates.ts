@@ -44,7 +44,7 @@ export function weekday(value: string): number {
 }
 
 export function weekStart(value: string): string {
-  return addDays(value, -((weekday(value) + 6) % 7));
+  return addDays(value, -weekday(value));
 }
 
 export function isoWeekNumber(value: string): number {

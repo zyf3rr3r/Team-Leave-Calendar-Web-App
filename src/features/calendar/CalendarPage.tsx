@@ -5,22 +5,31 @@ import interactionPlugin from '@fullcalendar/interaction';
 import FullCalendar from '@fullcalendar/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DateNavigation } from '../../components/DateNavigation';
-import { Empty, GroupTag, PageHeader, Person, tierClass } from '../../components/ui';
+import {
+  Empty,
+  GroupTag,
+  LeaveTypeTag,
+  leaveTypeClass,
+  PageHeader,
+  Person,
+} from '../../components/ui';
 import {
   addDays,
   calendarDaysInclusive,
   dateRange,
   daysInMonth,
   formatDate,
-  getShortName,
   isoWeekNumber,
 } from '../../domain/dates';
 import {
   GROUP_LABELS,
   GROUP_ORDER,
-  GROUP_SHORT_LABELS,
+  LEAVE_TYPE_LABELS,
+  LEAVE_TYPE_ORDER,
+  LEAVE_TYPE_SHORT_LABELS,
   type CalendarViewMode,
   type LeaveEntry,
+  type LeaveType,
   type LeadershipGroup,
   type RosterMember,
 } from '../../domain/models';
@@ -40,7 +49,8 @@ export function CalendarPage({
   leaves,
   todayIso,
   lastSyncAt,
-  isAdmin,
+  canPlotLeave,
+  currentMemberId,
   openDetail,
   openPlot,
   modalOpen,
@@ -49,7 +59,8 @@ export function CalendarPage({
   leaves: LeaveEntry[];
   todayIso: string;
   lastSyncAt: string;
-  isAdmin: boolean;
+  canPlotLeave: boolean;
+  currentMemberId?: string;
   openDetail: (leaveId: string) => void;
   openPlot: (start?: string, end?: string) => void;
   modalOpen: boolean;
@@ -66,21 +77,28 @@ export function CalendarPage({
   const [selected, setSelected] = useState(todayIso);
   const [cursorIso, setCursorIso] = useState(todayIso);
   const [filterGroup, setFilterGroup] = useState<'all' | LeadershipGroup>('all');
+  const [filterLeaveType, setFilterLeaveType] = useState<'all' | LeaveType>('all');
+  const [onlyMine, setOnlyMine] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const filteredRoster = roster.filter((member) => {
+    if (onlyMine && currentMemberId && member.id !== currentMemberId) return false;
     if (filterGroup !== 'all' && member.group !== filterGroup) return false;
     const q = searchQuery.trim().toLowerCase();
     if (q) {
-      const hay = `${member.name} ${member.role} ${member.office}`.toLowerCase();
+      const hay = `${member.name} ${member.initials} ${member.role} ${member.office}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   });
 
   const visibleIds = new Set(filteredRoster.map((m) => m.id));
-  const filteredLeaves = leaves.filter((l) => visibleIds.has(l.memberId));
+  const filteredLeaves = leaves.filter(
+    (l) =>
+      visibleIds.has(l.memberId) &&
+      (filterLeaveType === 'all' || l.leaveType === filterLeaveType),
+  );
   const memberMap = new Map(roster.map((m) => [m.id, m]));
 
   const viewYear = Number(cursorIso.slice(0, 4));
@@ -179,7 +197,7 @@ export function CalendarPage({
         stepPeriod(1);
       } else if (event.key === 't' || event.key === 'T') {
         jumpToToday();
-      } else if ((event.key === 'n' || event.key === 'N') && isAdmin) {
+      } else if ((event.key === 'n' || event.key === 'N') && canPlotLeave) {
         event.preventDefault();
         openPlot(selected, selected);
       }
@@ -187,14 +205,15 @@ export function CalendarPage({
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isAdmin, jumpToToday, modalOpen, openPlot, selected, stepPeriod]);
+  }, [canPlotLeave, jumpToToday, modalOpen, openPlot, selected, stepPeriod]);
 
   function renderDayCell(arg: DayCellContentArg) {
     const iso = arg.date.toISOString().slice(0, 10);
     const isSelected = iso === selected;
     const isToday = iso === todayIso;
-    const isMonday = arg.date.getUTCDay() === 1;
-    const weekNum = isMonday ? isoWeekNumber(iso) : null;
+    const isSunday = arg.date.getUTCDay() === 0;
+    const weekNum = isSunday ? isoWeekNumber(addDays(iso, 1)) : null;
+    const dayLabel = arg.dayNumberText || String(Number(iso.slice(8, 10)));
 
     return (
       <div className="fc-day-top-inner">
@@ -207,13 +226,25 @@ export function CalendarPage({
           aria-label={formatDate(iso, { dateStyle: 'full' })}
           onClick={() => selectDate(iso)}
         >
-          {arg.dayNumberText}
+          {dayLabel}
         </button>
       </div>
     );
   }
 
-  const hasFilters = filterGroup !== 'all' || searchQuery.trim() !== '';
+  const activeFilterCount =
+    (filterGroup !== 'all' ? 1 : 0) +
+    (filterLeaveType !== 'all' ? 1 : 0) +
+    (onlyMine && currentMemberId ? 1 : 0) +
+    (searchQuery.trim() !== '' ? 1 : 0);
+  const hasFilters = activeFilterCount > 0;
+
+  function clearAllFilters() {
+    setFilterGroup('all');
+    setFilterLeaveType('all');
+    setOnlyMine(false);
+    setSearchQuery('');
+  }
 
   const agendaLeaves = filteredLeaves
     .filter((l) => l.end >= monthStartIso && l.start <= monthEndIso)
@@ -244,12 +275,15 @@ export function CalendarPage({
     <>
       <PageHeader
         title="Leave Calendar"
-        subtitle="See who is on leave across Executive Management, Non-Executive Directors, and Key HQ Personnel."
-        actionLabel={isAdmin ? 'Plot Leave' : undefined}
-        onAction={isAdmin ? () => openPlot(selected, selected) : undefined}
+        subtitle="See who is on leave across BOD, EMT, SMT, and HQ Key Personnel."
+        actionLabel={canPlotLeave ? 'Plot Leave' : undefined}
+        actionTitle={canPlotLeave ? 'Plot a new leave (Shortcut: N)' : undefined}
+        onAction={canPlotLeave ? () => openPlot(selected, selected) : undefined}
       />
 
-      <div className={`calendar-layout${view === 'timeline' ? ' is-timeline' : ''}`}>
+      <div
+        className={`calendar-layout${view === 'timeline' || view === 'agenda' ? ' is-timeline' : ''}`}
+      >
         <section className="calendar-panel" aria-label="Shared leave calendar">
           <div className="calendar-toolbar">
             <DateNavigation
@@ -287,7 +321,7 @@ export function CalendarPage({
                 aria-expanded={mobileFiltersOpen}
                 onClick={() => setMobileFiltersOpen((v) => !v)}
               >
-                Filters
+                {activeFilterCount > 0 ? `Filters (${activeFilterCount})` : 'Filters'}
               </Button>
             </div>
           </div>
@@ -301,46 +335,61 @@ export function CalendarPage({
                 onChange={(_, data) => setFilterGroup(data.value as 'all' | LeadershipGroup)}
               >
                 <option value="all">All Leadership</option>
-                <option value="exec">Executive Management</option>
-                <option value="directors">Non-Executive Directors</option>
-                <option value="hq">Key HQ Personnel</option>
+                {GROUP_ORDER.map((groupKey) => (
+                  <option key={groupKey} value={groupKey}>
+                    {GROUP_LABELS[groupKey]}
+                  </option>
+                ))}
+              </Select>
+
+              <Select
+                size="small"
+                aria-label="Filter by leave classification"
+                value={filterLeaveType}
+                onChange={(_, data) => setFilterLeaveType(data.value as 'all' | LeaveType)}
+              >
+                <option value="all">All Classifications</option>
+                {LEAVE_TYPE_ORDER.map((typeKey) => (
+                  <option key={typeKey} value={typeKey}>
+                    {LEAVE_TYPE_LABELS[typeKey]}
+                  </option>
+                ))}
               </Select>
 
               <Input
                 size="small"
                 type="search"
-                aria-label="Search member name or role"
-                placeholder="Search name or role..."
+                aria-label="Search member name, code, or role"
+                placeholder="Search name, code, or role..."
                 value={searchQuery}
                 onChange={(_, data) => setSearchQuery(data.value)}
               />
 
-              {hasFilters && (
+              {currentMemberId && (
                 <Button
                   size="small"
-                  onClick={() => {
-                    setFilterGroup('all');
-                    setSearchQuery('');
-                  }}
+                  appearance={onlyMine ? 'primary' : 'secondary'}
+                  aria-pressed={onlyMine}
+                  onClick={() => setOnlyMine((v) => !v)}
                 >
+                  My Leaves
+                </Button>
+              )}
+
+              {hasFilters && (
+                <Button size="small" onClick={clearAllFilters}>
                   Clear
                 </Button>
               )}
             </div>
 
-            <div className="legend" aria-label="Leadership tier color key">
-              <span>
-                <i className="swatch swatch-exec" />
-                {GROUP_SHORT_LABELS.exec}
-              </span>
-              <span>
-                <i className="swatch swatch-directors" />
-                {GROUP_SHORT_LABELS.directors}
-              </span>
-              <span>
-                <i className="swatch swatch-hq" />
-                {GROUP_SHORT_LABELS.hq}
-              </span>
+            <div className="legend" aria-label="Leave classification color key">
+              {LEAVE_TYPE_ORDER.map((typeKey) => (
+                <span key={typeKey}>
+                  <i className={`swatch swatch-${typeKey.replace('_', '-')}`} />
+                  {LEAVE_TYPE_SHORT_LABELS[typeKey]}
+                </span>
+              ))}
               <span className="local-hint">
                 {lastSyncAt ? `Last imported: ${lastSyncAt}` : 'Plotted from HRIS'}
               </span>
@@ -349,6 +398,14 @@ export function CalendarPage({
 
           {(view === 'month' || view === 'week') && (
             <div className="calendar-grid">
+              {hasFilters && filteredLeaves.length === 0 && (
+                <div className="calendar-empty-banner" role="status">
+                  <span>No leaves match the current filters.</span>
+                  <Button size="small" onClick={clearAllFilters}>
+                    Clear filters
+                  </Button>
+                </div>
+              )}
               <FullCalendar
                 ref={calendar}
                 plugins={plugins}
@@ -356,21 +413,22 @@ export function CalendarPage({
                 initialDate={selected}
                 now={todayIso}
                 timeZone="UTC"
-                firstDay={1}
+                firstDay={0}
                 headerToolbar={false}
                 height="auto"
                 fixedWeekCount={false}
                 dayHeaderFormat={{ weekday: 'short' }}
                 dayMaxEvents={5}
                 displayEventTime={false}
-                selectable={isAdmin}
+                selectable={canPlotLeave}
                 selectMinDistance={8}
                 events={portalCalendarEvents(filteredLeaves, roster)}
                 datesSet={({ view: fcView, startStr, endStr }) => {
                   if (fcView.type === 'dayGridWeek') {
+                    const weekStartIso = startStr.slice(0, 10);
                     setFcTitle(
-                      `Week ${isoWeekNumber(startStr.slice(0, 10))} (${dateRange(
-                        startStr.slice(0, 10),
+                      `Week ${isoWeekNumber(addDays(weekStartIso, 1))} (${dateRange(
+                        weekStartIso,
                         addDays(endStr.slice(0, 10), -1),
                       )})`,
                     );
@@ -391,7 +449,7 @@ export function CalendarPage({
                 dateClick={({ dateStr }) => selectDate(dateStr, true)}
                 select={({ startStr, endStr, view: fcView }) => {
                   fcView.calendar.unselect();
-                  if (isAdmin) openPlot(startStr, addDays(endStr, -1));
+                  if (canPlotLeave) openPlot(startStr, addDays(endStr, -1));
                 }}
                 eventClick={({ event }) => {
                   const leaveId: unknown = event.extendedProps.leaveId;
@@ -440,6 +498,11 @@ export function CalendarPage({
                       <div
                         key={timelineDays[idx].iso}
                         className={`tl-count-cell${count >= 3 ? ' is-busy' : ''}`}
+                        aria-label={
+                          count >= 3
+                            ? `${formatDate(timelineDays[idx].iso, { month: 'short', day: 'numeric' })}: ${count} leaders on leave (high overlap)`
+                            : `${formatDate(timelineDays[idx].iso, { month: 'short', day: 'numeric' })}: ${count} on leave`
+                        }
                       >
                         {count || ''}
                       </div>
@@ -465,7 +528,7 @@ export function CalendarPage({
                   </div>
                 </div>
                 <div className="table-footer">
-                  <span>Click any bar to inspect leave dates.</span>
+                  <span>Click any bar to inspect leave dates and classification.</span>
                   <span className="footer-right-note">
                     Amber daily counts highlight 3+ leaders on leave
                   </span>
@@ -474,6 +537,13 @@ export function CalendarPage({
             ) : (
               <Empty title="No matching members">
                 No roster members match the current filter.
+                {hasFilters && (
+                  <div className="empty-actions">
+                    <Button size="small" onClick={clearAllFilters}>
+                      Clear filters
+                    </Button>
+                  </div>
+                )}
               </Empty>
             ))}
 
@@ -493,9 +563,10 @@ export function CalendarPage({
                     >
                       <Person
                         member={member}
-                        secondary={`${member.role}${leave.notes ? ` · ${leave.notes}` : ''}`}
+                        secondary={`${member.initials} · ${member.role}${leave.notes ? ` · ${leave.notes}` : ''}`}
                       />
                       <div className="agenda-card-meta">
+                        <LeaveTypeTag leaveType={leave.leaveType} />
                         <GroupTag group={member.group} />
                         <span className="agenda-dates">
                           {dateRange(leave.start, leave.end)} ({days}d)
@@ -508,6 +579,22 @@ export function CalendarPage({
             ) : (
               <Empty title="No leaves plotted">
                 No leaves plotted for this month under the current filters.
+                <div className="empty-actions">
+                  {hasFilters && (
+                    <Button size="small" onClick={clearAllFilters}>
+                      Clear filters
+                    </Button>
+                  )}
+                  {canPlotLeave && (
+                    <Button
+                      size="small"
+                      appearance="primary"
+                      onClick={() => openPlot(selected, selected)}
+                    >
+                      Plot Leave
+                    </Button>
+                  )}
+                </div>
               </Empty>
             ))}
         </section>
@@ -539,7 +626,7 @@ export function CalendarPage({
                       >
                         <Person
                           member={member}
-                          secondary={`${dateRange(leave.start, leave.end)} · ${member.role}`}
+                          secondary={`${dateRange(leave.start, leave.end)} · ${LEAVE_TYPE_SHORT_LABELS[leave.leaveType]}`}
                         />
                       </button>
                     </li>
@@ -550,7 +637,7 @@ export function CalendarPage({
               <p className="muted">Everyone in this view is scheduled to be in.</p>
             )}
           </div>
-          {isAdmin && (
+          {canPlotLeave && (
             <div className="day-panel-actions">
               <Button size="small" onClick={() => openPlot(selected, selected)}>
                 + Plot leave on this day
@@ -589,12 +676,11 @@ function FragmentGroupTimeline({
         const memberLeaves = leaves.filter(
           (l) => l.memberId === member.id && l.end >= monthStartIso && l.start <= monthEndIso,
         );
-        const tier = tierClass(member.group);
 
         return (
           <div key={member.id} className="tl-row-fragment">
             <div className="tl-member-cell">
-              <Person member={member} secondary={member.role} />
+              <Person member={member} secondary={`${member.initials} · ${member.role}`} />
             </div>
             <div
               className="tl-track"
@@ -617,13 +703,13 @@ function FragmentGroupTimeline({
                 const spanDays = endDay - startDay + 1;
                 const leftPct = ((startDay - 1) / monthDaysCount) * 100;
                 const widthPct = (spanDays / monthDaysCount) * 100;
-                const title = `${member.name} (${member.role}): ${dateRange(leave.start, leave.end)}`;
+                const title = `${member.initials} · ${member.name} (${LEAVE_TYPE_LABELS[leave.leaveType]}): ${dateRange(leave.start, leave.end)}`;
 
                 return (
                   <button
                     key={leave.id}
                     type="button"
-                    className={`tl-bar ${tier}`}
+                    className={`tl-bar ${leaveTypeClass(leave.leaveType)}`}
                     title={title}
                     aria-label={title}
                     style={{
@@ -632,7 +718,7 @@ function FragmentGroupTimeline({
                     }}
                     onClick={() => openDetail(leave.id)}
                   >
-                    {spanDays >= 3 ? member.name : getShortName(member.name)}
+                    {spanDays >= 3 ? `${member.initials} · ${member.name}` : member.initials}
                   </button>
                 );
               })}

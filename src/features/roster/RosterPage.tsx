@@ -1,7 +1,13 @@
 import { Button, Input, Select } from '@fluentui/react-components';
 import { useEffect, useState } from 'react';
 import { Empty, GroupTag, PageHeader, Person } from '../../components/ui';
-import type { LeadershipGroup, LeaveEntry, RosterMember } from '../../domain/models';
+import {
+  GROUP_LABELS,
+  GROUP_ORDER,
+  type LeadershipGroup,
+  type LeaveEntry,
+  type RosterMember,
+} from '../../domain/models';
 
 export function RosterPage({
   roster,
@@ -32,7 +38,7 @@ export function RosterPage({
     if (filterGroup !== 'all' && member.group !== filterGroup) return false;
     const q = searchQuery.trim().toLowerCase();
     if (q) {
-      const hay = `${member.name} ${member.role} ${member.office}`.toLowerCase();
+      const hay = `${member.name} ${member.initials} ${member.role} ${member.office}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -44,14 +50,14 @@ export function RosterPage({
     <>
       <PageHeader
         title="Leadership Roster"
-        subtitle="Executive Management Team, Non-Executive Directors, and Key HQ Personnel."
+        subtitle="Board of Directors (BOD), Executive Management Team (EMT), Senior Management Team (SMT), and HQ Key Personnel (HKP)."
         actionLabel={isAdmin ? 'Add Member' : undefined}
         onAction={isAdmin ? onAddMember : undefined}
       />
 
       <div className="table-panel">
         {roster.length > 0 && (
-          <div className="calendar-filters">
+          <div className="roster-filters">
             <div className="filter-controls">
               <Select
                 size="small"
@@ -60,16 +66,18 @@ export function RosterPage({
                 onChange={(_, data) => setFilterGroup(data.value as 'all' | LeadershipGroup)}
               >
                 <option value="all">All Leadership</option>
-                <option value="exec">Executive Management</option>
-                <option value="directors">Non-Executive Directors</option>
-                <option value="hq">Key HQ Personnel</option>
+                {GROUP_ORDER.map((groupKey) => (
+                  <option key={groupKey} value={groupKey}>
+                    {GROUP_LABELS[groupKey]}
+                  </option>
+                ))}
               </Select>
 
               <Input
                 size="small"
                 type="search"
-                aria-label="Search roster name, role, or office"
-                placeholder="Search name, role, or office..."
+                aria-label="Search roster name, code, role, or office"
+                placeholder="Search name, code, role, or office..."
                 value={searchQuery}
                 onChange={(_, data) => setSearchQuery(data.value)}
               />
@@ -92,11 +100,12 @@ export function RosterPage({
           </div>
         )}
 
-        <div className="table-scroll">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Leadership roster table">
           {filteredRoster.length ? (
             <table className="data-table">
               <thead>
                 <tr>
+                  <th scope="col">Code</th>
                   <th scope="col">Name</th>
                   <th scope="col">Role / Title</th>
                   <th scope="col">Group</th>
@@ -115,6 +124,9 @@ export function RosterPage({
                   return (
                     <tr key={member.id}>
                       <td>
+                        <span className="code-badge">{member.initials}</span>
+                      </td>
+                      <td className="roster-name-cell">
                         <Person member={member} />
                       </td>
                       <td>{member.role}</td>
@@ -154,16 +166,29 @@ export function RosterPage({
             <Empty title={hasFilters ? 'No matching members' : 'No roster members configured'}>
               {hasFilters
                 ? 'Try clearing the leadership group filter or search query.'
-                : 'Unlock HQ Admin and add members to track their leaves.'}
+                : 'Sign in as HQ Admin and add members to track their leaves.'}
+              {hasFilters && (
+                <div className="empty-actions">
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setFilterGroup('all');
+                      setSearchQuery('');
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                </div>
+              )}
             </Empty>
           )}
         </div>
         <div className="table-footer">
-          <span>{roster.length} preselected members</span>
+          <span>{roster.length} leadership members</span>
           <span className="footer-right-note">
             {isAdmin
-              ? 'HQ Admin unlocked: you can add, edit, or remove roster members'
-              : 'Unlock HQ Admin to edit roster'}
+              ? 'HQ Admin active: you can add, edit, or remove roster members'
+              : 'Sign in as HQ Admin to edit the roster'}
           </span>
         </div>
       </div>

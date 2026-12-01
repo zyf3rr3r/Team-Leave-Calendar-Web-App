@@ -2,7 +2,15 @@ import { Button, Field, Input, Select, Textarea } from '@fluentui/react-componen
 import { useState, type FormEvent } from 'react';
 import { Modal, Notice } from '../../components/ui';
 import { calendarDaysInclusive, countWeekdaysInclusive, isDate } from '../../domain/dates';
-import { GROUP_LABELS, GROUP_ORDER, type LeaveEntry, type RosterMember } from '../../domain/models';
+import {
+  GROUP_LABELS,
+  GROUP_ORDER,
+  LEAVE_TYPE_LABELS,
+  LEAVE_TYPE_ORDER,
+  type LeaveEntry,
+  type LeaveType,
+  type RosterMember,
+} from '../../domain/models';
 
 export function LeaveFormModal({
   roster,
@@ -10,6 +18,7 @@ export function LeaveFormModal({
   editing,
   initialStart,
   initialEnd,
+  lockedMemberId,
   close,
   onSave,
 }: {
@@ -18,10 +27,20 @@ export function LeaveFormModal({
   editing?: LeaveEntry;
   initialStart: string;
   initialEnd: string;
+  lockedMemberId?: string;
   close: () => void;
-  onSave: (entry: { id?: string; memberId: string; start: string; end: string; notes: string }) => void;
+  onSave: (entry: {
+    id?: string;
+    memberId: string;
+    start: string;
+    end: string;
+    leaveType: LeaveType;
+    notes: string;
+  }) => void;
 }) {
-  const [memberId, setMemberId] = useState(editing?.memberId ?? roster[0]?.id ?? '');
+  const defaultMemberId = lockedMemberId ?? editing?.memberId ?? roster[0]?.id ?? '';
+  const [memberId, setMemberId] = useState(defaultMemberId);
+  const [leaveType, setLeaveType] = useState<LeaveType>(editing?.leaveType ?? 'annual');
   const [start, setStart] = useState(editing?.start ?? initialStart);
   const [end, setEnd] = useState(editing?.end ?? initialEnd);
   const [notes, setNotes] = useState(editing?.notes ?? '');
@@ -80,6 +99,7 @@ export function LeaveFormModal({
       memberId,
       start,
       end,
+      leaveType,
       notes: notes.trim(),
     });
   }
@@ -103,8 +123,13 @@ export function LeaveFormModal({
           required
           validationState={errors.member ? 'error' : undefined}
           validationMessage={errors.member}
+          hint={lockedMemberId ? 'Self-service mode: plotting for your own profile.' : undefined}
         >
-          <Select value={memberId} onChange={(_, data) => setMemberId(data.value)}>
+          <Select
+            value={memberId}
+            disabled={Boolean(lockedMemberId)}
+            onChange={(_, data) => setMemberId(data.value)}
+          >
             {GROUP_ORDER.map((groupKey) => {
               const members = roster.filter((m) => m.group === groupKey);
               if (!members.length) return null;
@@ -112,12 +137,25 @@ export function LeaveFormModal({
                 <optgroup key={groupKey} label={GROUP_LABELS[groupKey]}>
                   {members.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.name} ({m.role})
+                      {m.initials} · {m.name} ({m.role})
                     </option>
                   ))}
                 </optgroup>
               );
             })}
+          </Select>
+        </Field>
+
+        <Field label="Leave Classification" required>
+          <Select
+            value={leaveType}
+            onChange={(_, data) => setLeaveType(data.value as LeaveType)}
+          >
+            {LEAVE_TYPE_ORDER.map((typeKey) => (
+              <option key={typeKey} value={typeKey}>
+                {LEAVE_TYPE_LABELS[typeKey]}
+              </option>
+            ))}
           </Select>
         </Field>
 
@@ -161,7 +199,7 @@ export function LeaveFormModal({
           <Textarea
             rows={2}
             value={notes}
-            placeholder="Optional note (e.g. annual leave, travelling)"
+            placeholder="Optional note (e.g. flight schedule, holiday cover)"
             onChange={(_, data) => setNotes(data.value)}
           />
         </Field>

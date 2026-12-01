@@ -1,20 +1,20 @@
 import { Button } from '@fluentui/react-components';
 import { useEffect, useState } from 'react';
-import { Panel } from '../../components/ui';
+import { LeaveTypeTag, Panel } from '../../components/ui';
 import { calendarDaysInclusive, countWeekdaysInclusive, dateRange } from '../../domain/dates';
 import { GROUP_LABELS, type LeaveEntry, type RosterMember } from '../../domain/models';
 
 export function LeaveDetailDrawer({
   leave,
   member,
-  isAdmin,
+  canEdit,
   close,
   onEdit,
   onDelete,
 }: {
   leave: LeaveEntry;
   member: RosterMember;
-  isAdmin: boolean;
+  canEdit: boolean;
   close: () => void;
   onEdit: (leave: LeaveEntry) => void;
   onDelete: (leave: LeaveEntry) => void;
@@ -32,11 +32,11 @@ export function LeaveDetailDrawer({
 
   return (
     <Panel
-      title={member.name}
+      title={`${member.initials} · ${member.name}`}
       subtitle={`${member.role} · ${member.office}`}
       close={close}
       footer={
-        isAdmin ? (
+        canEdit ? (
           <>
             <Button appearance="primary" onClick={() => onEdit(leave)}>
               Edit Leave
@@ -61,11 +61,19 @@ export function LeaveDetailDrawer({
       <dl className="request-facts">
         <div>
           <dt>Member</dt>
-          <dd>{member.name}</dd>
+          <dd>
+            {member.name} ({member.initials})
+          </dd>
         </div>
         <div>
           <dt>Group</dt>
           <dd>{GROUP_LABELS[member.group]}</dd>
+        </div>
+        <div>
+          <dt>Classification</dt>
+          <dd>
+            <LeaveTypeTag leaveType={leave.leaveType} />
+          </dd>
         </div>
         <div>
           <dt>Dates</dt>
