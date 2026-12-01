@@ -389,6 +389,37 @@ button:disabled {
   outline: none;
 }
 
+.prototype-banner {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  border-radius: 6px;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border: 1px solid var(--stroke-strong);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.prototype-banner-login {
+  margin-bottom: 0;
+}
+
+.prototype-badge {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--warn-text);
+  border: 1px solid currentColor;
+}
+
 .page-header {
   display: flex;
   align-items: flex-start;

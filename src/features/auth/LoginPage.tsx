@@ -258,6 +258,14 @@ export function LoginPage({
             {mode === 'admin' ? 'Sign In as HQ Admin' : 'Sign In to Calendar'}
           </Button>
         </form>
+
+        <div className="prototype-banner prototype-banner-login" role="note">
+          <span className="prototype-badge">Prototype</span>
+          <span>
+            Working preview for reviewing features and layout. Uses sample names stored in your
+            browser; final design, real logins, and shared database come in production.
+          </span>
+        </div>
       </main>
     </div>
   );

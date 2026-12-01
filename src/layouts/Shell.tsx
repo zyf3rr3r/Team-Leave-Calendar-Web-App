@@ -116,6 +116,14 @@ export function Shell({
       </nav>
 
       <main className="workspace" id="main-content" tabIndex={-1}>
+        <div className="prototype-banner" role="note">
+          <span className="prototype-badge">Prototype</span>
+          <span>
+            Early preview for reviewing layout, leadership groups, and leave plotting. Data here
+            uses sample names saved in your browser; the final visual design, real logins, and
+            shared database will be built for production.
+          </span>
+        </div>
         {children}
       </main>
     </div>
