@@ -116,6 +116,7 @@ export function Shell({
       </nav>
 
       <main className="workspace" id="main-content" tabIndex={-1}>
+        {children}
         <div className="prototype-banner" role="note">
           <span className="prototype-badge">Prototype</span>
           <span>
@@ -124,7 +125,6 @@ export function Shell({
             shared database will be built for production.
           </span>
         </div>
-        {children}
       </main>
     </div>
   );
