@@ -77,15 +77,6 @@ export function Shell({
         </div>
         <div className="top-controls">
           <span className={`access-pill${isAdmin ? ' is-admin' : ''}`}>{identityLabel}</span>
-          <Button
-            size="small"
-            className="top-bar-btn"
-            icon={<SignOutRegular />}
-            aria-label="Sign Out"
-            onClick={onSignOut}
-          >
-            <span className="signout-label">Sign Out</span>
-          </Button>
         </div>
       </header>
 
@@ -134,8 +125,21 @@ export function Shell({
           </button>
         ))}
         <div className="side-nav-footer">
-          <span>IDG Security</span>
-          <small>Dubai HQ · Global</small>
+          <button
+            type="button"
+            className="side-nav-signout"
+            onClick={() => {
+              setMobileNavOpen(false);
+              onSignOut();
+            }}
+          >
+            <SignOutRegular aria-hidden />
+            <span>Sign Out</span>
+          </button>
+          <div className="side-nav-brand-meta">
+            <span>IDG Security</span>
+            <small>Dubai HQ · Global</small>
+          </div>
         </div>
       </nav>
 
