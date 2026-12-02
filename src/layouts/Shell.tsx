@@ -2,17 +2,19 @@ import { Button } from '@fluentui/react-components';
 import {
   ArrowUploadRegular,
   CalendarLtrRegular,
+  DismissRegular,
+  NavigationRegular,
   PeopleTeamRegular,
   SignOutRegular,
 } from '@fluentui/react-icons';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BrandLogo } from '../components/BrandLogo';
 import type { AuthSession, Screen } from '../domain/models';
 
 const navigation = [
-  { id: 'calendar', label: 'Leave Calendar', mobileLabel: 'Calendar', Icon: CalendarLtrRegular },
-  { id: 'roster', label: 'Leadership Roster', mobileLabel: 'Roster', Icon: PeopleTeamRegular },
-  { id: 'admin', label: 'HRIS & Admin', mobileLabel: 'Admin', Icon: ArrowUploadRegular },
+  { id: 'calendar', label: 'Leave Calendar', Icon: CalendarLtrRegular },
+  { id: 'roster', label: 'Leadership Roster', Icon: PeopleTeamRegular },
+  { id: 'admin', label: 'HRIS & Admin', Icon: ArrowUploadRegular },
 ] as const;
 
 export function Shell({
@@ -30,8 +32,24 @@ export function Shell({
   rosterCount: number;
   children: ReactNode;
 }) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const isAdmin = session.role === 'admin';
   const allowed = navigation.filter((item) => item.id !== 'admin' || isAdmin);
+  const identityLabel = isAdmin ? 'HQ Admin' : session.label;
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMobileNavOpen(false);
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [mobileNavOpen]);
+
+  function handleNavigate(next: Screen) {
+    navigate(next);
+    setMobileNavOpen(false);
+  }
 
   return (
     <div className="app-shell">
@@ -39,17 +57,26 @@ export function Shell({
         Skip to content
       </a>
       <header className="top-bar">
-        <div className="wordmark">
-          <BrandLogo size={36} onDark />
-          <div className="wordmark-text">
-            <span className="wordmark-title">IDG Shared Calendar Portal</span>
-            <small className="wordmark-sub">Leadership Operations</small>
+        <div className="top-bar-left">
+          <Button
+            size="small"
+            className="top-bar-btn mobile-menu-btn"
+            icon={<NavigationRegular />}
+            aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileNavOpen}
+            aria-controls="portal-side-nav"
+            onClick={() => setMobileNavOpen((open) => !open)}
+          />
+          <div className="wordmark">
+            <BrandLogo size={36} onDark />
+            <div className="wordmark-text">
+              <span className="wordmark-title">IDG Shared Calendar Portal</span>
+              <small className="wordmark-sub">Leadership Operations</small>
+            </div>
           </div>
         </div>
         <div className="top-controls">
-          <span className={`access-pill${isAdmin ? ' is-admin' : ''}`}>
-            {isAdmin ? 'HQ Admin' : session.label}
-          </span>
+          <span className={`access-pill${isAdmin ? ' is-admin' : ''}`}>{identityLabel}</span>
           <Button
             size="small"
             className="top-bar-btn"
@@ -62,7 +89,36 @@ export function Shell({
         </div>
       </header>
 
-      <nav className="side-nav" aria-label="Portal workspace">
+      {mobileNavOpen && (
+        <div
+          className="mobile-nav-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+
+      <nav
+        id="portal-side-nav"
+        className={`side-nav${mobileNavOpen ? ' is-open' : ''}`}
+        aria-label="Portal workspace"
+      >
+        <div className="side-nav-mobile-head">
+          <div className="side-nav-mobile-brand">
+            <BrandLogo size={30} onDark />
+            <div>
+              <strong>IDG Security</strong>
+              <small>{identityLabel}</small>
+            </div>
+          </div>
+          <Button
+            size="small"
+            className="top-bar-btn side-nav-close-btn"
+            icon={<DismissRegular />}
+            aria-label="Close navigation menu"
+            onClick={() => setMobileNavOpen(false)}
+          />
+        </div>
+
         <div className="side-nav-label">Workspace</div>
         {allowed.map(({ id, label, Icon }) => (
           <button
@@ -70,7 +126,7 @@ export function Shell({
             type="button"
             className="nav-item"
             aria-current={screen === id ? 'page' : undefined}
-            onClick={() => navigate(id)}
+            onClick={() => handleNavigate(id)}
           >
             <Icon aria-hidden />
             <span>{label}</span>
@@ -81,20 +137,6 @@ export function Shell({
           <span>IDG Security</span>
           <small>Dubai HQ · Global</small>
         </div>
-      </nav>
-
-      <nav className="mobile-nav" aria-label="Portal workspace">
-        {allowed.map(({ id, mobileLabel }) => (
-          <button
-            key={id}
-            type="button"
-            className="mobile-tab"
-            aria-current={screen === id ? 'page' : undefined}
-            onClick={() => navigate(id)}
-          >
-            {mobileLabel}
-          </button>
-        ))}
       </nav>
 
       <main className="workspace" id="main-content" tabIndex={-1}>
