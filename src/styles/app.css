@@ -2261,14 +2261,16 @@ button:disabled {
 .login-brand-pane {
   position: relative;
   overflow: hidden;
-  background-color: #0b192d;
-  background-image: linear-gradient(155deg, #16181a 0%, #0b192d 48%, #0f2c52 100%);
+  background-color: #07101d;
+  background-image:
+    radial-gradient(ellipse 78% 64% at 54% 48%, rgba(18, 99, 192, 0.24) 0%, rgba(11, 25, 45, 0) 72%),
+    linear-gradient(160deg, #09111c 0%, #0b192d 46%, #0f2647 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48px 52px;
-  border-right: 1px solid #1e3557;
+  padding: 56px 52px;
+  border-right: 1px solid #1a2d4a;
 }
 
 .world-dot-map {
@@ -2281,13 +2283,19 @@ button:disabled {
 }
 
 .world-dot-land circle {
-  fill: rgba(168, 190, 218, 0.34);
+  fill: rgba(173, 198, 229, 0.42);
+}
+
+.world-dot-hub-hq {
+  fill: rgba(59, 130, 246, 0.14);
+  stroke: rgba(96, 165, 250, 0.45);
+  stroke-width: 0.9;
 }
 
 .world-dot-hub-ring {
-  fill: rgba(96, 165, 250, 0.24);
-  stroke: rgba(147, 197, 253, 0.58);
-  stroke-width: 1.2;
+  fill: rgba(96, 165, 250, 0.18);
+  stroke: rgba(147, 197, 253, 0.65);
+  stroke-width: 0.85;
 }
 
 .world-dot-hub-core {
@@ -2299,10 +2307,15 @@ button:disabled {
   z-index: 1;
   width: 100%;
   max-width: 540px;
-  padding: 32px 34px;
+  padding: 36px 38px;
   border-radius: 12px;
-  background: rgba(11, 25, 45, 0.88);
-  border: 1px solid #1e3557;
+  background: linear-gradient(180deg, rgba(8, 15, 27, 0.8) 0%, rgba(7, 13, 23, 0.9) 100%);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(147, 197, 253, 0.18);
+  box-shadow:
+    0 24px 52px rgba(2, 6, 16, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   gap: 22px;
