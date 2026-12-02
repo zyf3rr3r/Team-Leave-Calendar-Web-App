@@ -81,6 +81,30 @@ export interface PortalSnapshot {
   lastSyncAt: string;
 }
 
+export interface PortalSettings {
+  hrdNotificationEmails: string[];
+  notifyOnCreate: boolean;
+  notifyOnUpdate: boolean;
+  notifyOnDelete: boolean;
+  notifyOnAdminPlot: boolean;
+  notifyOnHrisImport: boolean;
+}
+
+export interface ManagedUserSummary {
+  userId: string;
+  email: string;
+  role: 'admin' | 'member';
+  memberId: string | null;
+  isActive: boolean;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actorEmail: string;
+  summary: string;
+  createdAt: string;
+}
+
 export function deriveInitials(name: string): string {
   const normalized = String(name || '')
     .normalize('NFD')

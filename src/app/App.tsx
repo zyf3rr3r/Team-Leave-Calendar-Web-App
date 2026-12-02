@@ -7,10 +7,13 @@ import {
 import { useEffect, useState } from 'react';
 import { formatLocalIso } from '../domain/dates';
 import type {
+  AuditLogEntry,
   AuthSession,
   LeaveEntry,
   LeaveType,
   LeadershipGroup,
+  ManagedUserSummary,
+  PortalSettings,
   PortalSnapshot,
   RosterMember,
   Screen,
@@ -23,13 +26,25 @@ import { LeaveFormModal } from '../features/leaves/LeaveFormModal';
 import { MemberFormModal } from '../features/roster/MemberFormModal';
 import { RosterPage } from '../features/roster/RosterPage';
 import { Shell } from '../layouts/Shell';
-import { buildDefaultPortalLeaves, PORTAL_DEFAULT_ROSTER } from '../mocks/seed';
+import {
+  buildDefaultPortalLeaves,
+  buildDefaultPrototypeAccounts,
+  buildDefaultPrototypeAuditLogs,
+  DEFAULT_PROTOTYPE_SETTINGS,
+  PORTAL_DEFAULT_ROSTER,
+} from '../mocks/seed';
 import {
   getAuthSession,
   getStoredPin,
   loadPortalData,
+  loadPrototypeAccounts,
+  loadPrototypeAuditLogs,
+  loadPrototypeSettings,
   saveAuthSession,
   savePortalData,
+  savePrototypeAccounts,
+  savePrototypeAuditLogs,
+  savePrototypeSettings,
   setStoredPin,
   STORAGE_KEY,
 } from '../services/portal-storage';
@@ -76,6 +91,15 @@ function generateId(prefix: string): string {
 export function App() {
   const [todayIso] = useState(() => formatLocalIso(new Date()));
   const [snapshot, setSnapshot] = useState<PortalSnapshot>(() => loadPortalData(todayIso));
+  const [managedUsers, setManagedUsers] = useState<ManagedUserSummary[]>(() =>
+    loadPrototypeAccounts(),
+  );
+  const [portalSettings, setPortalSettings] = useState<PortalSettings>(() =>
+    loadPrototypeSettings(),
+  );
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() =>
+    loadPrototypeAuditLogs(todayIso),
+  );
   const [session, setSession] = useState<AuthSession | null>(() => getAuthSession());
   const [screen, setScreen] = useState<Screen>('calendar');
   const [overlay, setOverlay] = useState<Overlay>();
@@ -117,11 +141,32 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  function appendAudit(summary: string) {
+    const actorEmail =
+      session?.role === 'admin'
+        ? 'hrd.admin@idg-security.example'
+        : `${(session?.label ?? 'member').toLowerCase().replace(/[^a-z0-9]+/g, '.')}@idg-security.example`;
+    setAuditLogs((prev) => {
+      const next: AuditLogEntry[] = [
+        {
+          id: generateId('aud'),
+          actorEmail,
+          summary,
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ].slice(0, 60);
+      savePrototypeAuditLogs(next);
+      return next;
+    });
+  }
+
   function commitSnapshot(next: PortalSnapshot, message?: string, undoSnapshot?: PortalSnapshot) {
     setSnapshot(next);
     savePortalData(next);
     if (message) {
       setToast({ message, undoSnapshot });
+      appendAudit(message);
     }
   }
 
@@ -332,6 +377,22 @@ export function App() {
           <AdminPage
             snapshot={snapshot}
             todayIso={todayIso}
+            managedUsers={managedUsers}
+            portalSettings={portalSettings}
+            auditLogs={auditLogs}
+            onUpdateUsers={(nextUsers, auditMessage) => {
+              setManagedUsers(nextUsers);
+              savePrototypeAccounts(nextUsers);
+              if (auditMessage) appendAudit(auditMessage);
+            }}
+            onUpdateSettings={(nextSettings) => {
+              setPortalSettings(nextSettings);
+              savePrototypeSettings(nextSettings);
+              appendAudit(
+                `Updated Auto-Notify recipients (${nextSettings.hrdNotificationEmails.join(', ') || 'none'})`,
+              );
+            }}
+            onRecordAudit={(summary) => appendAudit(summary)}
             onConfirmImportCsv={(rows) => {
               const prev = {
                 roster: snapshot.roster.map((m) => ({ ...m })),
@@ -376,7 +437,8 @@ export function App() {
             }}
             onUpdatePin={(nextPin) => {
               setStoredPin(nextPin);
-              setToast({ message: 'HQ Admin PIN updated.' });
+              setToast({ message: 'HQ Admin demo PIN updated.' });
+              appendAudit('Updated browser prototype HQ Admin PIN.');
             }}
             onResetDemo={() => {
               const prev = {
@@ -384,13 +446,21 @@ export function App() {
                 leaves: snapshot.leaves.map((l) => ({ ...l })),
                 lastSyncAt: snapshot.lastSyncAt,
               };
+              const freshUsers = buildDefaultPrototypeAccounts();
+              const freshLogs = buildDefaultPrototypeAuditLogs(todayIso);
+              setManagedUsers(freshUsers);
+              savePrototypeAccounts(freshUsers);
+              setPortalSettings(DEFAULT_PROTOTYPE_SETTINGS);
+              savePrototypeSettings(DEFAULT_PROTOTYPE_SETTINGS);
+              setAuditLogs(freshLogs);
+              savePrototypeAuditLogs(freshLogs);
               commitSnapshot(
                 {
                   roster: PORTAL_DEFAULT_ROSTER.map((m) => ({ ...m })),
                   leaves: buildDefaultPortalLeaves(todayIso),
                   lastSyncAt: '',
                 },
-                'Demo roster and sample leaves restored.',
+                'Demo roster, leaves, accounts, and settings restored.',
                 prev,
               );
             }}

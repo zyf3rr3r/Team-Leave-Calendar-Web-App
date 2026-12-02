@@ -1,5 +1,11 @@
 import { addDays } from '../domain/dates';
-import type { LeaveEntry, RosterMember } from '../domain/models';
+import type {
+  AuditLogEntry,
+  LeaveEntry,
+  ManagedUserSummary,
+  PortalSettings,
+  RosterMember,
+} from '../domain/models';
 
 export const PORTAL_DEFAULT_ROSTER: RosterMember[] = [
   { id: 'm07', name: 'Graham Whitfield', initials: 'GW', role: 'Non-Executive Director', office: 'London / Dubai', group: 'bod' },
@@ -114,6 +120,105 @@ export function buildDefaultPortalLeaves(todayIso: string): LeaveEntry[] {
       end: fmtUtc(nextMonthEnd),
       leaveType: 'annual',
       notes: 'Next-month annual leave.',
+    },
+  ];
+}
+
+export const DEFAULT_PROTOTYPE_SETTINGS: PortalSettings = {
+  hrdNotificationEmails: ['hrd.demo@idg-security.example', 'hr-ops.demo@idg-security.example'],
+  notifyOnCreate: true,
+  notifyOnUpdate: true,
+  notifyOnDelete: true,
+  notifyOnAdminPlot: false,
+  notifyOnHrisImport: true,
+};
+
+export function buildDefaultPrototypeAccounts(): ManagedUserSummary[] {
+  return [
+    {
+      userId: 'demo-u1',
+      email: 'hrd.admin@idg-security.example',
+      role: 'admin',
+      memberId: null,
+      isActive: true,
+    },
+    {
+      userId: 'demo-u2',
+      email: 'n.alhashimi@idg-security.example',
+      role: 'admin',
+      memberId: 'm02',
+      isActive: true,
+    },
+    {
+      userId: 'demo-u3',
+      email: 'm.vance@idg-security.example',
+      role: 'member',
+      memberId: 'm01',
+      isActive: true,
+    },
+    {
+      userId: 'demo-u4',
+      email: 'e.rostova@idg-security.example',
+      role: 'member',
+      memberId: 'm04',
+      isActive: true,
+    },
+    {
+      userId: 'demo-u5',
+      email: 'g.whitfield@idg-security.example',
+      role: 'member',
+      memberId: 'm07',
+      isActive: true,
+    },
+  ];
+}
+
+export function buildDefaultPrototypeAuditLogs(todayIso: string): AuditLogEntry[] {
+  const base = new Date(`${todayIso}T09:30:00.000Z`).getTime();
+  const hoursAgo = (h: number) => new Date(base - h * 3600_000).toISOString();
+
+  return [
+    {
+      id: 'aud-1',
+      actorEmail: 'hrd.admin@idg-security.example',
+      summary: 'Imported 4 leadership leave entries from HRIS CSV (DD/MM/YYYY)',
+      createdAt: hoursAgo(1),
+    },
+    {
+      id: 'aud-2',
+      actorEmail: 'e.rostova@idg-security.example',
+      summary: 'Plotted Annual Leave for Elena Rostova (auto-notify preview queued for HRD)',
+      createdAt: hoursAgo(4),
+    },
+    {
+      id: 'aud-3',
+      actorEmail: 'n.alhashimi@idg-security.example',
+      summary: 'Updated Auto-Notify recipients (hrd.demo@idg-security.example)',
+      createdAt: hoursAgo(18),
+    },
+    {
+      id: 'aud-4',
+      actorEmail: 'm.vance@idg-security.example',
+      summary: 'Plotted Executive Annual Leave for Marcus Vance',
+      createdAt: hoursAgo(26),
+    },
+    {
+      id: 'aud-5',
+      actorEmail: 'hrd.admin@idg-security.example',
+      summary: 'Invited portal login for g.whitfield@idg-security.example (Leadership)',
+      createdAt: hoursAgo(44),
+    },
+    {
+      id: 'aud-6',
+      actorEmail: 'hrd.admin@idg-security.example',
+      summary: 'Updated roster profile for Tariq Al-Mansoor (EMT · Dubai HQ)',
+      createdAt: hoursAgo(62),
+    },
+    {
+      id: 'aud-7',
+      actorEmail: 'hrd.admin@idg-security.example',
+      summary: 'Initialized sample IDG Shared Calendar Portal prototype data',
+      createdAt: hoursAgo(96),
     },
   ];
 }

@@ -4,16 +4,28 @@ import {
   LEAVE_TYPE_LABELS,
   normalizeInitials,
   parseLeaveType,
+  type AuditLogEntry,
   type AuthSession,
   type LeadershipGroup,
   type LeaveType,
+  type ManagedUserSummary,
+  type PortalSettings,
   type PortalSnapshot,
 } from '../domain/models';
-import { buildDefaultPortalLeaves, PORTAL_DEFAULT_ROSTER } from '../mocks/seed';
+import {
+  buildDefaultPortalLeaves,
+  buildDefaultPrototypeAccounts,
+  buildDefaultPrototypeAuditLogs,
+  DEFAULT_PROTOTYPE_SETTINGS,
+  PORTAL_DEFAULT_ROSTER,
+} from '../mocks/seed';
 
 export const STORAGE_KEY = 'idg_shared_calendar_portal_v4';
 export const PIN_KEY = 'idg_employee_portal_pin_v1';
 export const AUTH_SESSION_KEY = 'idg_shared_calendar_auth_session_v1';
+export const PROTOTYPE_ACCOUNTS_KEY = 'idg_prototype_accounts_v1';
+export const PROTOTYPE_SETTINGS_KEY = 'idg_prototype_settings_v1';
+export const PROTOTYPE_AUDIT_KEY = 'idg_prototype_audit_v1';
 export const DEFAULT_PIN = '1234';
 export const DEFAULT_MEMBER_PASSCODE = 'idg2026';
 
@@ -171,5 +183,85 @@ export function saveAuthSession(session: AuthSession | null): void {
     else window.sessionStorage.removeItem(AUTH_SESSION_KEY);
   } catch {
     // Ignore sessionStorage errors
+  }
+}
+
+export function loadPrototypeAccounts(): ManagedUserSummary[] {
+  const fallback = buildDefaultPrototypeAccounts();
+  try {
+    const raw = window.localStorage.getItem(PROTOTYPE_ACCOUNTS_KEY);
+    if (!raw) {
+      savePrototypeAccounts(fallback);
+      return fallback;
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return fallback;
+    return parsed as ManagedUserSummary[];
+  } catch {
+    return fallback;
+  }
+}
+
+export function savePrototypeAccounts(accounts: ManagedUserSummary[]): void {
+  try {
+    window.localStorage.setItem(PROTOTYPE_ACCOUNTS_KEY, JSON.stringify(accounts));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadPrototypeSettings(): PortalSettings {
+  try {
+    const raw = window.localStorage.getItem(PROTOTYPE_SETTINGS_KEY);
+    if (!raw) {
+      savePrototypeSettings(DEFAULT_PROTOTYPE_SETTINGS);
+      return DEFAULT_PROTOTYPE_SETTINGS;
+    }
+    const parsed = JSON.parse(raw) as Partial<PortalSettings>;
+    return {
+      hrdNotificationEmails: Array.isArray(parsed.hrdNotificationEmails)
+        ? parsed.hrdNotificationEmails.map(String)
+        : DEFAULT_PROTOTYPE_SETTINGS.hrdNotificationEmails,
+      notifyOnCreate: parsed.notifyOnCreate ?? DEFAULT_PROTOTYPE_SETTINGS.notifyOnCreate,
+      notifyOnUpdate: parsed.notifyOnUpdate ?? DEFAULT_PROTOTYPE_SETTINGS.notifyOnUpdate,
+      notifyOnDelete: parsed.notifyOnDelete ?? DEFAULT_PROTOTYPE_SETTINGS.notifyOnDelete,
+      notifyOnAdminPlot: parsed.notifyOnAdminPlot ?? DEFAULT_PROTOTYPE_SETTINGS.notifyOnAdminPlot,
+      notifyOnHrisImport:
+        parsed.notifyOnHrisImport ?? DEFAULT_PROTOTYPE_SETTINGS.notifyOnHrisImport,
+    };
+  } catch {
+    return DEFAULT_PROTOTYPE_SETTINGS;
+  }
+}
+
+export function savePrototypeSettings(settings: PortalSettings): void {
+  try {
+    window.localStorage.setItem(PROTOTYPE_SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadPrototypeAuditLogs(todayIso: string): AuditLogEntry[] {
+  const fallback = buildDefaultPrototypeAuditLogs(todayIso);
+  try {
+    const raw = window.localStorage.getItem(PROTOTYPE_AUDIT_KEY);
+    if (!raw) {
+      savePrototypeAuditLogs(fallback);
+      return fallback;
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return fallback;
+    return parsed as AuditLogEntry[];
+  } catch {
+    return fallback;
+  }
+}
+
+export function savePrototypeAuditLogs(logs: AuditLogEntry[]): void {
+  try {
+    window.localStorage.setItem(PROTOTYPE_AUDIT_KEY, JSON.stringify(logs.slice(0, 60)));
+  } catch {
+    // Ignore storage quota errors
   }
 }
