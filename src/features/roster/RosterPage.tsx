@@ -102,7 +102,7 @@ export function RosterPage({
 
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Leadership roster table">
           {filteredRoster.length ? (
-            <table className="data-table">
+            <table className="data-table mobile-cards">
               <thead>
                 <tr>
                   <th scope="col">Code</th>
@@ -123,19 +123,19 @@ export function RosterPage({
 
                   return (
                     <tr key={member.id}>
-                      <td>
+                      <td data-label="Code">
                         <span className="code-badge">{member.initials}</span>
                       </td>
-                      <td className="roster-name-cell">
+                      <td data-label="Name" className="roster-name-cell mobile-card-primary">
                         <Person member={member} />
                       </td>
-                      <td>{member.role}</td>
-                      <td>
+                      <td data-label="Role">{member.role}</td>
+                      <td data-label="Group">
                         <GroupTag group={member.group} />
                       </td>
-                      <td>{member.office}</td>
+                      <td data-label="Office">{member.office}</td>
                       {isAdmin && (
-                        <td>
+                        <td className="mobile-card-actions">
                           <div className="upload-row">
                             <Button size="small" onClick={() => onEditMember(member)}>
                               Edit

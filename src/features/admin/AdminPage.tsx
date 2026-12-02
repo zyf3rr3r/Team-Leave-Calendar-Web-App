@@ -824,7 +824,7 @@ export function AdminPage({
                 role="region"
                 aria-label="Sample portal user accounts"
               >
-                <table className="data-table">
+                <table className="data-table mobile-cards">
                   <thead>
                     <tr>
                       <th scope="col">Email</th>
@@ -845,21 +845,23 @@ export function AdminPage({
 
                       return (
                         <tr key={user.userId}>
-                          <td>{user.email}</td>
-                          <td>
+                          <td data-label="Email" className="mobile-card-primary">
+                            {user.email}
+                          </td>
+                          <td data-label="Roster Profile">
                             {user.memberId
                               ? (memberNameMap.get(user.memberId) ?? 'Linked member')
                               : 'Standalone Admin'}
                           </td>
-                          <td>{user.role === 'admin' ? 'HQ Admin' : 'Leadership'}</td>
-                          <td>
+                          <td data-label="Role">{user.role === 'admin' ? 'HQ Admin' : 'Leadership'}</td>
+                          <td data-label="Status">
                             <span
                               className={`status-chip ${user.isActive ? 'status-active' : 'status-disabled'}`}
                             >
                               {user.isActive ? 'Active' : 'Disabled'}
                             </span>
                           </td>
-                          <td>
+                          <td className="mobile-card-actions">
                             <div className="upload-row">
                               <Button size="small" onClick={() => handleResetPassword(user)}>
                                 Reset Password
@@ -1017,7 +1019,7 @@ export function AdminPage({
                 role="region"
                 aria-label="Sample audit log"
               >
-                <table className="data-table audit-table">
+                <table className="data-table audit-table mobile-cards">
                   <thead>
                     <tr>
                       <th scope="col">Time</th>
@@ -1028,9 +1030,15 @@ export function AdminPage({
                   <tbody>
                     {auditLogs.map((log) => (
                       <tr key={log.id}>
-                        <td className="audit-time">{formatAuditTime(log.createdAt)}</td>
-                        <td>{log.actorEmail}</td>
-                        <td>{log.summary}</td>
+                        <td data-label="Time" className="audit-time">
+                          {formatAuditTime(log.createdAt)}
+                        </td>
+                        <td data-label="Actor" className="mobile-card-primary">
+                          {log.actorEmail}
+                        </td>
+                        <td data-label="Summary" className="mobile-card-summary">
+                          {log.summary}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

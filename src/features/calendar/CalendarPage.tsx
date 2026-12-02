@@ -327,7 +327,7 @@ export function CalendarPage({
           <span className="pulse-sub">upcoming</span>
         </div>
         <div className="pulse-divider" aria-hidden />
-        <div className="pulse-item">
+        <div className="pulse-item pulse-item-peak">
           <span className="pulse-label">Peak Overlap ({shortMonthName})</span>
           {peakOverlapCount === 0 ? (
             <span className="pulse-badge is-clear">None plotted</span>
@@ -536,7 +536,7 @@ export function CalendarPage({
                   <div
                     className="tl-grid"
                     style={{
-                      gridTemplateColumns: `220px repeat(${monthDaysCount}, minmax(28px, 1fr))`,
+                      gridTemplateColumns: `var(--tl-member-col, 220px) repeat(${monthDaysCount}, minmax(var(--tl-day-col, 28px), 1fr))`,
                     }}
                   >
                     <div className="tl-corner">
@@ -784,7 +784,7 @@ function FragmentGroupTimeline({
               className="tl-track"
               style={{
                 gridColumn: '2 / -1',
-                gridTemplateColumns: `repeat(${monthDaysCount}, minmax(28px, 1fr))`,
+                gridTemplateColumns: `repeat(${monthDaysCount}, minmax(var(--tl-day-col, 28px), 1fr))`,
               }}
             >
               {timelineDays.map((info) => (
