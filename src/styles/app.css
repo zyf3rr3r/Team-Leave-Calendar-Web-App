@@ -2491,6 +2491,23 @@ button:disabled {
 }
 
 @media (max-width: 780px) {
+  .app-theme .top-bar {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) minmax(44px, auto);
+    align-items: center;
+    gap: 8px;
+  }
+  .top-bar-left {
+    display: contents;
+  }
+  .app-theme .top-bar .wordmark {
+    justify-content: center;
+    min-width: 0;
+  }
+  .app-theme .top-bar .top-controls {
+    justify-content: flex-end;
+    min-width: 44px;
+  }
   .mobile-menu-btn {
     display: inline-flex !important;
     flex: none;
