@@ -1,9 +1,7 @@
 import {
   Button,
-  createDarkTheme,
   createLightTheme,
   FluentProvider,
-  teamsHighContrastTheme,
   type BrandVariants,
 } from '@fluentui/react-components';
 import { useEffect, useState } from 'react';
@@ -16,7 +14,6 @@ import type {
   PortalSnapshot,
   RosterMember,
   Screen,
-  ThemeMode,
 } from '../domain/models';
 import { AdminPage } from '../features/admin/AdminPage';
 import { LoginPage } from '../features/auth/LoginPage';
@@ -29,12 +26,10 @@ import { Shell } from '../layouts/Shell';
 import { buildDefaultPortalLeaves, PORTAL_DEFAULT_ROSTER } from '../mocks/seed';
 import {
   getAuthSession,
-  getInitialTheme,
   getStoredPin,
   loadPortalData,
   saveAuthSession,
   savePortalData,
-  saveThemePreference,
   setStoredPin,
   STORAGE_KEY,
 } from '../services/portal-storage';
@@ -43,8 +38,6 @@ type Overlay =
   | { kind: 'detail'; leaveId: string }
   | { kind: 'leaveForm'; start: string; end: string; editing?: LeaveEntry }
   | { kind: 'memberForm'; editing?: RosterMember };
-
-const THEME_SEQUENCE: ThemeMode[] = ['light', 'dark', 'contrast'];
 
 const idgBrand: BrandVariants = {
   10: '#021222',
@@ -65,19 +58,15 @@ const idgBrand: BrandVariants = {
   160: '#f4faff',
 };
 
+const idgFontFamily =
+  "'Manrope', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif";
+
 const idgLightTheme = {
   ...createLightTheme(idgBrand),
-  colorBrandBackground: '#003057',
-  colorBrandBackgroundHover: '#0a4676',
-  colorBrandBackgroundPressed: '#052749',
-};
-
-const idgDarkTheme = {
-  ...createDarkTheme(idgBrand),
-  colorBrandBackground: '#1d4ed8',
-  colorBrandBackgroundHover: '#1e40af',
-  colorBrandBackgroundPressed: '#1e3a8a',
-  colorNeutralForegroundOnBrand: '#ffffff',
+  fontFamilyBase: idgFontFamily,
+  colorBrandBackground: '#113664',
+  colorBrandBackgroundHover: '#1263C0',
+  colorBrandBackgroundPressed: '#0a2240',
 };
 
 function generateId(prefix: string): string {
@@ -87,7 +76,6 @@ function generateId(prefix: string): string {
 export function App() {
   const [todayIso] = useState(() => formatLocalIso(new Date()));
   const [snapshot, setSnapshot] = useState<PortalSnapshot>(() => loadPortalData(todayIso));
-  const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
   const [session, setSession] = useState<AuthSession | null>(() => getAuthSession());
   const [screen, setScreen] = useState<Screen>('calendar');
   const [overlay, setOverlay] = useState<Overlay>();
@@ -135,12 +123,6 @@ export function App() {
     if (message) {
       setToast({ message, undoSnapshot });
     }
-  }
-
-  function cycleTheme() {
-    const next = THEME_SEQUENCE[(THEME_SEQUENCE.indexOf(theme) + 1) % THEME_SEQUENCE.length];
-    setTheme(next);
-    saveThemePreference(next);
   }
 
   function handleLogin(nextSession: AuthSession) {
@@ -286,21 +268,12 @@ export function App() {
     );
   }
 
-  const fluentTheme =
-    theme === 'dark'
-      ? idgDarkTheme
-      : theme === 'contrast'
-        ? teamsHighContrastTheme
-        : idgLightTheme;
-
   if (!session) {
     return (
-      <FluentProvider theme={fluentTheme} className="app-theme" data-theme={theme}>
+      <FluentProvider theme={idgLightTheme} className="app-theme">
         <LoginPage
           roster={snapshot.roster}
           expectedAdminPin={getStoredPin()}
-          theme={theme}
-          cycleTheme={cycleTheme}
           onLogin={handleLogin}
         />
       </FluentProvider>
@@ -317,7 +290,7 @@ export function App() {
     : undefined;
 
   return (
-    <FluentProvider theme={fluentTheme} className="app-theme" data-theme={theme}>
+    <FluentProvider theme={idgLightTheme} className="app-theme">
       <Shell
         screen={activeScreen}
         navigate={(next) => {
@@ -327,8 +300,6 @@ export function App() {
         session={session}
         onSignOut={handleSignOut}
         rosterCount={snapshot.roster.length}
-        theme={theme}
-        cycleTheme={cycleTheme}
       >
         {activeScreen === 'calendar' && (
           <CalendarPage

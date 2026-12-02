@@ -2,19 +2,17 @@ import { Button } from '@fluentui/react-components';
 import {
   ArrowUploadRegular,
   CalendarLtrRegular,
-  DarkThemeRegular,
   PeopleTeamRegular,
   SignOutRegular,
-  WeatherSunnyRegular,
 } from '@fluentui/react-icons';
 import type { ReactNode } from 'react';
 import { BrandLogo } from '../components/BrandLogo';
-import type { AuthSession, Screen, ThemeMode } from '../domain/models';
+import type { AuthSession, Screen } from '../domain/models';
 
 const navigation = [
   { id: 'calendar', label: 'Leave Calendar', mobileLabel: 'Calendar', Icon: CalendarLtrRegular },
   { id: 'roster', label: 'Leadership Roster', mobileLabel: 'Roster', Icon: PeopleTeamRegular },
-  { id: 'admin', label: 'HRIS Import', mobileLabel: 'HRIS Import', Icon: ArrowUploadRegular },
+  { id: 'admin', label: 'HRIS & Admin', mobileLabel: 'Admin', Icon: ArrowUploadRegular },
 ] as const;
 
 export function Shell({
@@ -23,8 +21,6 @@ export function Shell({
   session,
   onSignOut,
   rosterCount,
-  theme,
-  cycleTheme,
   children,
 }: {
   screen: Screen;
@@ -32,18 +28,10 @@ export function Shell({
   session: AuthSession;
   onSignOut: () => void;
   rosterCount: number;
-  theme: ThemeMode;
-  cycleTheme: () => void;
   children: ReactNode;
 }) {
   const isAdmin = session.role === 'admin';
   const allowed = navigation.filter((item) => item.id !== 'admin' || isAdmin);
-  const nextThemeLabel =
-    theme === 'light'
-      ? 'Switch to dark theme'
-      : theme === 'dark'
-        ? 'Switch to high contrast theme'
-        : 'Switch to light theme';
 
   return (
     <div className="app-shell">
@@ -52,8 +40,11 @@ export function Shell({
       </a>
       <header className="top-bar">
         <div className="wordmark">
-          <BrandLogo size={38} />
-          <span>IDG Shared Calendar Portal</span>
+          <BrandLogo size={36} onDark />
+          <div className="wordmark-text">
+            <span className="wordmark-title">IDG Shared Calendar Portal</span>
+            <small className="wordmark-sub">Leadership Operations</small>
+          </div>
         </div>
         <div className="top-controls">
           <span className={`access-pill${isAdmin ? ' is-admin' : ''}`}>
@@ -61,31 +52,18 @@ export function Shell({
           </span>
           <Button
             size="small"
+            className="top-bar-btn"
             icon={<SignOutRegular />}
+            aria-label="Sign Out"
             onClick={onSignOut}
           >
-            Sign Out
+            <span className="signout-label">Sign Out</span>
           </Button>
-          <Button
-            size="small"
-            appearance="secondary"
-            className="theme-toggle-btn"
-            style={{ color: theme === 'dark' ? '#ffffff' : 'var(--ink)' }}
-            icon={
-              theme === 'dark' ? (
-                <WeatherSunnyRegular style={{ color: '#ffffff' }} />
-              ) : (
-                <DarkThemeRegular />
-              )
-            }
-            aria-label={nextThemeLabel}
-            title="Cycle theme (Light / Dark / High Contrast)"
-            onClick={cycleTheme}
-          />
         </div>
       </header>
 
       <nav className="side-nav" aria-label="Portal workspace">
+        <div className="side-nav-label">Workspace</div>
         {allowed.map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -99,6 +77,10 @@ export function Shell({
             {id === 'roster' && <span className="nav-count">{rosterCount}</span>}
           </button>
         ))}
+        <div className="side-nav-footer">
+          <span>IDG Security</span>
+          <small>Dubai HQ · Global</small>
+        </div>
       </nav>
 
       <nav className="mobile-nav" aria-label="Portal workspace">
@@ -120,9 +102,8 @@ export function Shell({
         <div className="prototype-banner" role="note">
           <span className="prototype-badge">Prototype</span>
           <span>
-            Early preview for reviewing layout, leadership groups, and leave plotting. Data here
-            uses sample names saved in your browser; the final visual design, real logins, and
-            shared database will be built for production.
+            Interactive browser preview using sample names saved locally in your browser. No
+            backend database or credentials are connected.
           </span>
         </div>
       </main>

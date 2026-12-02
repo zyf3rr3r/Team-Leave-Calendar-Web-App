@@ -7,8 +7,6 @@ export type LeaveType =
   | 'toil'
   | 'public_holiday';
 
-export type ThemeMode = 'light' | 'dark' | 'contrast';
-
 export type CalendarViewMode = 'month' | 'week' | 'timeline' | 'agenda';
 
 export type Screen = 'calendar' | 'roster' | 'admin';

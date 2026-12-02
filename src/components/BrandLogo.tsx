@@ -8,16 +8,18 @@ const CONFIGURED_LOGO_URL =
 export function BrandLogo({
   size = 38,
   logoSrc = CONFIGURED_LOGO_URL,
+  onDark = false,
 }: {
   size?: number;
   logoSrc?: string;
+  onDark?: boolean;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
 
   if (logoSrc && !imgFailed) {
     return (
       <span
-        className="brand-mark brand-mark-img"
+        className={`brand-mark brand-mark-img${onDark ? ' brand-mark-on-dark' : ''}`}
         style={{ inlineSize: size, blockSize: size }}
         aria-hidden
       >
@@ -34,7 +36,7 @@ export function BrandLogo({
 
   return (
     <span
-      className="brand-mark"
+      className={`brand-mark${onDark ? ' brand-mark-on-dark' : ''}`}
       style={{ inlineSize: size, blockSize: size }}
       aria-hidden
     >
@@ -58,7 +60,7 @@ export function BrandLogo({
           fill="currentColor"
           fontSize="11.5"
           fontWeight="800"
-          fontFamily="Segoe UI, system-ui, sans-serif"
+          fontFamily="Manrope, Segoe UI, system-ui, sans-serif"
           letterSpacing="0.5"
         >
           IDG

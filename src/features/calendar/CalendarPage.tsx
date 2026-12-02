@@ -21,6 +21,7 @@ import {
   formatDate,
   isoWeekNumber,
 } from '../../domain/dates';
+import { buildUpcomingLeaveForecast } from '../../domain/forecast';
 import {
   GROUP_LABELS,
   GROUP_ORDER,
@@ -128,6 +129,8 @@ export function CalendarPage({
 
   const dayOutIds = new Set(dayLeaves.map((l) => l.memberId));
   const dayAvailableCount = Math.max(0, filteredRoster.length - dayOutIds.size);
+  const upcomingForecast = buildUpcomingLeaveForecast(filteredLeaves, roster, selected, 7);
+  const forecastRangeLabel = dateRange(addDays(selected, 1), addDays(selected, 7));
 
   function selectDate(iso: string, scrollMobile = false) {
     setSelected(iso);
@@ -160,13 +163,23 @@ export function CalendarPage({
     [cursorIso, view],
   );
 
+  const jumpToDate = useCallback(
+    (iso: string) => {
+      setCursorIso(iso);
+      setSelected(iso);
+      if (view === 'month' || view === 'week') {
+        calendar.current?.getApi().gotoDate(iso);
+      }
+      if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1200px)').matches) {
+        dayPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    },
+    [view],
+  );
+
   const jumpToToday = useCallback(() => {
-    setCursorIso(todayIso);
-    setSelected(todayIso);
-    if (view === 'month' || view === 'week') {
-      calendar.current?.getApi().gotoDate(todayIso);
-    }
-  }, [todayIso, view]);
+    jumpToDate(todayIso);
+  }, [jumpToDate, todayIso]);
 
   function switchView(nextView: CalendarViewMode) {
     const wasFullCalendar = view === 'month' || view === 'week';
@@ -271,6 +284,21 @@ export function CalendarPage({
     return ids.size;
   });
 
+  const todayOutIds = new Set(
+    filteredLeaves.filter((l) => l.start <= todayIso && l.end >= todayIso).map((l) => l.memberId),
+  );
+  const todayUpcomingCount = buildUpcomingLeaveForecast(filteredLeaves, roster, todayIso, 7).length;
+
+  let peakOverlapCount = 0;
+  let peakOverlapIso = '';
+  for (let idx = 0; idx < timelineDailyCounts.length; idx += 1) {
+    if (timelineDailyCounts[idx] > peakOverlapCount) {
+      peakOverlapCount = timelineDailyCounts[idx];
+      peakOverlapIso = timelineDays[idx].iso;
+    }
+  }
+  const shortMonthName = formatDate(monthStartIso, { month: 'short' });
+
   return (
     <>
       <PageHeader
@@ -280,6 +308,41 @@ export function CalendarPage({
         actionTitle={canPlotLeave ? 'Plot a new leave (Shortcut: N)' : undefined}
         onAction={canPlotLeave ? () => openPlot(selected, selected) : undefined}
       />
+
+      <div className="coverage-pulse" aria-label="Leadership coverage summary">
+        <button
+          type="button"
+          className="pulse-action"
+          title="Jump to today"
+          onClick={jumpToToday}
+        >
+          <span className="pulse-label">Out Today</span>
+          <strong className="pulse-value">{todayOutIds.size}</strong>
+          <span className="pulse-sub">of {filteredRoster.length}</span>
+        </button>
+        <div className="pulse-divider" aria-hidden />
+        <div className="pulse-item">
+          <span className="pulse-label">Starting Next 7 Days</span>
+          <strong className="pulse-value">{todayUpcomingCount}</strong>
+          <span className="pulse-sub">upcoming</span>
+        </div>
+        <div className="pulse-divider" aria-hidden />
+        <div className="pulse-item">
+          <span className="pulse-label">Peak Overlap ({shortMonthName})</span>
+          {peakOverlapCount === 0 ? (
+            <span className="pulse-badge is-clear">None plotted</span>
+          ) : (
+            <button
+              type="button"
+              className={`pulse-badge pulse-badge-btn ${peakOverlapCount >= 3 ? 'is-busy' : 'is-clear'}`}
+              title={`Jump to ${formatDate(peakOverlapIso, { dateStyle: 'medium' })}`}
+              onClick={() => jumpToDate(peakOverlapIso)}
+            >
+              {peakOverlapCount} out · {formatDate(peakOverlapIso, { month: 'short', day: 'numeric' })}
+            </button>
+          )}
+        </div>
+      </div>
 
       <div
         className={`calendar-layout${view === 'timeline' || view === 'agenda' ? ' is-timeline' : ''}`}
@@ -382,7 +445,9 @@ export function CalendarPage({
                 </Button>
               )}
             </div>
+          </div>
 
+          <div className="legend-bar">
             <div className="legend" aria-label="Leave classification color key">
               {LEAVE_TYPE_ORDER.map((typeKey) => (
                 <span key={typeKey}>
@@ -490,9 +555,9 @@ export function CalendarPage({
 
                     <div
                       className="tl-count-label"
-                      title="Amber cells highlight 3 or more leaders on leave"
+                      title="Highlighted cells indicate 3 or more leaders on leave"
                     >
-                      Total out (3+ amber)
+                      Total out (3+ overlap)
                     </div>
                     {timelineDailyCounts.map((count, idx) => (
                       <div
@@ -530,7 +595,7 @@ export function CalendarPage({
                 <div className="table-footer">
                   <span>Click any bar to inspect leave dates and classification.</span>
                   <span className="footer-right-note">
-                    Amber daily counts highlight 3+ leaders on leave
+                    Highlighted daily counts mark 3+ leaders on leave
                   </span>
                 </div>
               </>
@@ -611,7 +676,10 @@ export function CalendarPage({
             </div>
           </div>
           <div className="day-panel-section">
-            <h3>On Leave</h3>
+            <div className="section-heading-row">
+              <h3>On Leave</h3>
+              <span className="section-count-badge">{dayLeaves.length}</span>
+            </div>
             {dayLeaves.length ? (
               <ul className="day-leave-list">
                 {dayLeaves.map((leave) => {
@@ -621,7 +689,7 @@ export function CalendarPage({
                     <li key={leave.id}>
                       <button
                         type="button"
-                        className="agenda-row"
+                        className={`agenda-row agenda-row-accent ${leaveTypeClass(leave.leaveType)}`}
                         onClick={() => openDetail(leave.id)}
                       >
                         <Person
@@ -635,6 +703,36 @@ export function CalendarPage({
               </ul>
             ) : (
               <p className="muted">Everyone in this view is scheduled to be in.</p>
+            )}
+          </div>
+
+          <div className="day-panel-section day-panel-forecast">
+            <div className="forecast-head">
+              <div className="section-heading-row">
+                <h3>Upcoming Leave Forecast</h3>
+                <span className="section-count-badge">{upcomingForecast.length}</span>
+              </div>
+              <span className="forecast-window">Next 7 days · {forecastRangeLabel}</span>
+            </div>
+            {upcomingForecast.length ? (
+              <ul className="day-leave-list">
+                {upcomingForecast.map(({ leave, member, daysUntilStart }) => (
+                  <li key={leave.id}>
+                    <button
+                      type="button"
+                      className={`agenda-row agenda-row-accent ${leaveTypeClass(leave.leaveType)}`}
+                      onClick={() => openDetail(leave.id)}
+                    >
+                      <Person
+                        member={member}
+                        secondary={`${daysUntilStart === 1 ? 'Starts tomorrow' : `Starts in ${daysUntilStart} days`} · ${dateRange(leave.start, leave.end)} · ${LEAVE_TYPE_SHORT_LABELS[leave.leaveType]}`}
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">No upcoming leaves starting in the next 7 days.</p>
             )}
           </div>
           {canPlotLeave && (

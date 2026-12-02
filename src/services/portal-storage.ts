@@ -8,14 +8,12 @@ import {
   type LeadershipGroup,
   type LeaveType,
   type PortalSnapshot,
-  type ThemeMode,
 } from '../domain/models';
 import { buildDefaultPortalLeaves, PORTAL_DEFAULT_ROSTER } from '../mocks/seed';
 
 export const STORAGE_KEY = 'idg_shared_calendar_portal_v4';
 export const PIN_KEY = 'idg_employee_portal_pin_v1';
 export const AUTH_SESSION_KEY = 'idg_shared_calendar_auth_session_v1';
-export const THEME_KEY = 'idg_employee_portal_theme_v1';
 export const DEFAULT_PIN = '1234';
 export const DEFAULT_MEMBER_PASSCODE = 'idg2026';
 
@@ -141,33 +139,6 @@ export function getStoredPin(): string {
 export function setStoredPin(pin: string): void {
   try {
     window.localStorage.setItem(PIN_KEY, pin);
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-export function getInitialTheme(): ThemeMode {
-  try {
-    const paramTheme = new URLSearchParams(window.location.search).get('theme');
-    if (paramTheme === 'light' || paramTheme === 'dark' || paramTheme === 'contrast') {
-      return paramTheme;
-    }
-    const saved = window.localStorage.getItem(THEME_KEY);
-    if (saved === 'light' || saved === 'dark' || saved === 'contrast') {
-      return saved;
-    }
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
-  } catch {
-    // Fallback below
-  }
-  return 'light';
-}
-
-export function saveThemePreference(theme: ThemeMode): void {
-  try {
-    window.localStorage.setItem(THEME_KEY, theme);
   } catch {
     // Ignore storage quota errors
   }

@@ -90,7 +90,7 @@ export function MemberFormModal({
           >
             <Input
               value={name}
-              placeholder="e.g. Marcus Vance"
+              placeholder="e.g. Full Name"
               autoFocus
               onChange={(_, data) => handleNameChange(data.value)}
             />
@@ -100,7 +100,7 @@ export function MemberFormModal({
             <Input
               value={initials}
               maxLength={2}
-              placeholder="MV"
+              placeholder="AB"
               onChange={(_, data) => {
                 setInitialsTouched(true);
                 setInitials(data.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 2));

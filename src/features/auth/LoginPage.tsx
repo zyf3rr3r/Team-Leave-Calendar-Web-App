@@ -1,29 +1,35 @@
 import { Button, Field, Input, Select } from '@fluentui/react-components';
-import { DarkThemeRegular, WeatherSunnyRegular } from '@fluentui/react-icons';
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { BrandLogo } from '../../components/BrandLogo';
+import { WorldDotMap } from '../../components/WorldDotMap';
 import {
   GROUP_LABELS,
   GROUP_ORDER,
   type AuthSession,
   type RosterMember,
-  type ThemeMode,
 } from '../../domain/models';
 import { DEFAULT_MEMBER_PASSCODE, DEFAULT_PIN } from '../../services/portal-storage';
 
 type LoginMode = 'member' | 'admin';
 
+const OPERATING_REGIONS = [
+  'Dubai HQ',
+  'London',
+  'Americas',
+  'Iraq',
+  'Afghanistan',
+  'India',
+  'Nepal',
+  'Myanmar',
+];
+
 export function LoginPage({
   roster,
   expectedAdminPin,
-  theme,
-  cycleTheme,
   onLogin,
 }: {
   roster: RosterMember[];
   expectedAdminPin: string;
-  theme: ThemeMode;
-  cycleTheme: () => void;
   onLogin: (session: AuthSession) => void;
 }) {
   const [mode, setMode] = useState<LoginMode>('member');
@@ -37,12 +43,6 @@ export function LoginPage({
   const adminTabRef = useRef<HTMLButtonElement>(null);
 
   const isDefaultPin = expectedAdminPin === DEFAULT_PIN;
-  const nextThemeLabel =
-    theme === 'light'
-      ? 'Switch to dark theme'
-      : theme === 'dark'
-        ? 'Switch to high contrast theme'
-        : 'Switch to light theme';
 
   function switchMode(next: LoginMode) {
     setMode(next);
@@ -98,126 +98,166 @@ export function LoginPage({
   }
 
   return (
-    <div className="login-shell">
-      <div className="login-top-action">
-        <Button
-          size="small"
-          appearance="secondary"
-          className="theme-toggle-btn"
-          style={{ color: theme === 'dark' ? '#ffffff' : 'var(--ink)' }}
-          icon={
-            theme === 'dark' ? (
-              <WeatherSunnyRegular style={{ color: '#ffffff' }} />
-            ) : (
-              <DarkThemeRegular />
-            )
-          }
-          aria-label={nextThemeLabel}
-          title="Cycle theme (Light / Dark / High Contrast)"
-          onClick={cycleTheme}
-        />
-      </div>
-
-      <div className="login-stack">
-        <main className="login-card" aria-labelledby="login-heading">
-          <div className="login-brand">
-            <BrandLogo size={54} />
-            <div>
-              <h1 id="login-heading">IDG Shared Calendar Portal</h1>
-              <p>Leadership leave schedule for BOD, EMT, SMT, and HQ Key Personnel.</p>
+    <div className="login-split-shell">
+      <section className="login-brand-pane" aria-label="IDG Security leadership overview">
+        <WorldDotMap className="login-world-map" />
+        <div className="login-brand-pane-inner">
+          <div className="login-crest-row">
+            <BrandLogo size={64} onDark />
+            <div className="login-crest-meta">
+              <span className="login-eyebrow">IDG Security</span>
+              <span className="login-iso-tag">ISO 9001:2015 · Global Operations</span>
             </div>
           </div>
 
-          <div className="login-tabs" role="tablist" aria-label="Sign in role">
-            <button
-              ref={memberTabRef}
-              id="tab-member"
-              type="button"
-              role="tab"
-              className="login-tab"
-              aria-selected={mode === 'member'}
-              aria-controls="panel-login-form"
-              tabIndex={mode === 'member' ? 0 : -1}
-              onKeyDown={handleTabKeyDown}
-              onClick={() => switchMode('member')}
-            >
-              Leadership Sign-In
-            </button>
-            <button
-              ref={adminTabRef}
-              id="tab-admin"
-              type="button"
-              role="tab"
-              className="login-tab"
-              aria-selected={mode === 'admin'}
-              aria-controls="panel-login-form"
-              tabIndex={mode === 'admin' ? 0 : -1}
-              onKeyDown={handleTabKeyDown}
-              onClick={() => switchMode('admin')}
-            >
-              HQ Admin
-            </button>
+          <div className="login-hero-copy">
+            <h1>
+              <span>IDG Shared Calendar</span>{' '}
+              <span className="login-hero-accent">Leadership Portal.</span>
+            </h1>
+            <p>
+              Real-time executive leave visibility, 7-day coverage forecasting, and self-service
+              leave plotting across Dubai HQ and international offices.
+            </p>
           </div>
 
-          <form
-            id="panel-login-form"
-            role="tabpanel"
-            aria-labelledby={mode === 'member' ? 'tab-member' : 'tab-admin'}
-            className="stacked-form"
-            onSubmit={handleSubmit}
-            noValidate
-          >
-            {mode === 'member' ? (
-              <>
-                <Field
-                  label="Select Your Name"
-                  required
-                  validationState={errorField === 'member' ? 'error' : undefined}
-                  validationMessage={errorField === 'member' ? error : undefined}
-                >
-                  <Select
-                    value={selectedMemberId}
-                    onChange={(_, data) => {
-                      setSelectedMemberId(data.value);
-                      if (error) {
-                        setError('');
-                        setErrorField(null);
-                      }
-                    }}
-                  >
-                    <option value="" disabled>
-                      Select your name...
-                    </option>
-                    {GROUP_ORDER.map((groupKey) => {
-                      const members = roster.filter((m) => m.group === groupKey);
-                      if (!members.length) return null;
-                      return (
-                        <optgroup key={groupKey} label={GROUP_LABELS[groupKey]}>
-                          {members.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.initials} · {m.name}
-                            </option>
-                          ))}
-                        </optgroup>
-                      );
-                    })}
-                  </Select>
-                </Field>
+          <p className="login-tier-line" aria-label="Supported leadership groups">
+            Board of Directors (BOD) · Executive Management (EMT) · Senior Management (SMT) · HQ Key
+            Personnel (HKP)
+          </p>
 
+          <p className="login-regions-bar" aria-label="Operating offices">
+            {OPERATING_REGIONS.join(' · ')}
+          </p>
+        </div>
+      </section>
+
+      <div className="login-form-pane">
+        <div className="login-stack">
+          <main className="login-card" aria-labelledby="login-heading">
+            <div className="login-card-header">
+              <h2 id="login-heading">Sign In</h2>
+              <p>Select a demo leadership profile or enter HQ Admin mode to explore the portal.</p>
+            </div>
+
+            <div className="login-tabs" role="tablist" aria-label="Sign in role">
+              <button
+                ref={memberTabRef}
+                id="tab-member"
+                type="button"
+                role="tab"
+                className="login-tab"
+                aria-selected={mode === 'member'}
+                aria-controls="panel-login-form"
+                tabIndex={mode === 'member' ? 0 : -1}
+                onKeyDown={handleTabKeyDown}
+                onClick={() => switchMode('member')}
+              >
+                Leadership Sign-In
+              </button>
+              <button
+                ref={adminTabRef}
+                id="tab-admin"
+                type="button"
+                role="tab"
+                className="login-tab"
+                aria-selected={mode === 'admin'}
+                aria-controls="panel-login-form"
+                tabIndex={mode === 'admin' ? 0 : -1}
+                onKeyDown={handleTabKeyDown}
+                onClick={() => switchMode('admin')}
+              >
+                HQ Admin
+              </button>
+            </div>
+
+            <form
+              id="panel-login-form"
+              role="tabpanel"
+              aria-labelledby={mode === 'member' ? 'tab-member' : 'tab-admin'}
+              className="stacked-form"
+              onSubmit={handleSubmit}
+              noValidate
+            >
+              {mode === 'member' ? (
+                <>
+                  <Field
+                    label="Select Your Name"
+                    required
+                    validationState={errorField === 'member' ? 'error' : undefined}
+                    validationMessage={errorField === 'member' ? error : undefined}
+                  >
+                    <Select
+                      value={selectedMemberId}
+                      onChange={(_, data) => {
+                        setSelectedMemberId(data.value);
+                        if (error) {
+                          setError('');
+                          setErrorField(null);
+                        }
+                      }}
+                    >
+                      <option value="" disabled>
+                        Select your name...
+                      </option>
+                      {GROUP_ORDER.map((groupKey) => {
+                        const members = roster.filter((m) => m.group === groupKey);
+                        if (!members.length) return null;
+                        return (
+                          <optgroup key={groupKey} label={GROUP_LABELS[groupKey]}>
+                            {members.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.initials} · {m.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        );
+                      })}
+                    </Select>
+                  </Field>
+
+                  <Field
+                    label="Portal Passcode"
+                    required
+                    validationState={errorField === 'passcode' ? 'error' : undefined}
+                    validationMessage={errorField === 'passcode' ? error : undefined}
+                    hint="Demo passcode: idg2026 (view everyone's calendar and plot your own leaves)"
+                  >
+                    <Input
+                      type="password"
+                      autoComplete="current-password"
+                      placeholder="Enter portal passcode"
+                      value={passcode}
+                      onChange={(_, data) => {
+                        setPasscode(data.value);
+                        if (error) {
+                          setError('');
+                          setErrorField(null);
+                        }
+                      }}
+                    />
+                  </Field>
+                </>
+              ) : (
                 <Field
-                  label="Portal Passcode"
+                  label="HQ Admin PIN"
                   required
-                  validationState={errorField === 'passcode' ? 'error' : undefined}
-                  validationMessage={errorField === 'passcode' ? error : undefined}
-                  hint="Demo passcode: idg2026 (view everyone's calendar and plot your own leaves)"
+                  validationState={errorField === 'pin' ? 'error' : undefined}
+                  validationMessage={errorField === 'pin' ? error : undefined}
+                  hint={
+                    isDefaultPin
+                      ? 'Demo PIN: 1234 (full access to plot any leave, edit roster, and import HRIS CSV)'
+                      : 'Full access to plot any leave, edit roster, and import HRIS CSV'
+                  }
                 >
                   <Input
                     type="password"
-                    autoComplete="current-password"
-                    placeholder="Enter portal passcode"
-                    value={passcode}
+                    autoComplete="off"
+                    placeholder={isDefaultPin ? 'Enter PIN (demo: 1234)' : 'Enter HQ Admin PIN'}
+                    value={adminPin}
+                    autoFocus
                     onChange={(_, data) => {
-                      setPasscode(data.value);
+                      setAdminPin(data.value);
                       if (error) {
                         setError('');
                         setErrorField(null);
@@ -225,48 +265,21 @@ export function LoginPage({
                     }}
                   />
                 </Field>
-              </>
-            ) : (
-              <Field
-                label="HQ Admin PIN"
-                required
-                validationState={errorField === 'pin' ? 'error' : undefined}
-                validationMessage={errorField === 'pin' ? error : undefined}
-                hint={
-                  isDefaultPin
-                    ? 'Demo PIN: 1234 (full access to plot any leave, edit roster, and import HRIS CSV)'
-                    : 'Full access to plot any leave, edit roster, and import HRIS CSV'
-                }
-              >
-                <Input
-                  type="password"
-                  autoComplete="off"
-                  placeholder={isDefaultPin ? 'Enter PIN (demo: 1234)' : 'Enter HQ Admin PIN'}
-                  value={adminPin}
-                  autoFocus
-                  onChange={(_, data) => {
-                    setAdminPin(data.value);
-                    if (error) {
-                      setError('');
-                      setErrorField(null);
-                    }
-                  }}
-                />
-              </Field>
-            )}
+              )}
 
-            <Button appearance="primary" type="submit" className="login-submit">
-              {mode === 'admin' ? 'Sign In as HQ Admin' : 'Sign In to Calendar'}
-            </Button>
-          </form>
-        </main>
+              <Button appearance="primary" type="submit" className="login-submit">
+                {mode === 'admin' ? 'Sign In as HQ Admin' : 'Sign In to Calendar'}
+              </Button>
+            </form>
+          </main>
 
-        <div className="prototype-banner prototype-banner-login" role="note">
-          <span className="prototype-badge">Prototype</span>
-          <span>
-            Working preview for reviewing features and layout. Uses sample names stored in your
-            browser; final design, real logins, and shared database come in production.
-          </span>
+          <div className="prototype-banner prototype-banner-login" role="note">
+            <span className="prototype-badge">Prototype</span>
+            <span>
+              Browser-only preview using sample names stored locally. No backend database or
+              credentials are connected.
+            </span>
+          </div>
         </div>
       </div>
     </div>
