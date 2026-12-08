@@ -41,7 +41,6 @@ import {
   loadPrototypeAccounts,
   loadPrototypeAuditLogs,
   loadPrototypeSettings,
-  PROTOTYPE_AUDIT_KEY,
   saveAuthSession,
   savePortalData,
   savePrototypeAccounts,
@@ -128,11 +127,9 @@ function PortalApp() {
   const [session, setSession] = useState<AuthSession | null>(() => getAuthSession());
   const [screen, setScreen] = useState<Screen>('calendar');
   const [overlay, setOverlay] = useState<Overlay>();
-  const [toast, setToast] = useState<{
-    message: string;
-    undoSnapshot?: PortalSnapshot;
-    onUndo?: () => void;
-  } | null>(null);
+  const [toast, setToast] = useState<{ message: string; undoSnapshot?: PortalSnapshot } | null>(
+    null,
+  );
 
   const isAdmin = session?.role === 'admin';
   const currentMemberId = session?.role === 'member' ? session.memberId : undefined;
@@ -140,9 +137,6 @@ function PortalApp() {
 
   useEffect(() => {
     function onStorage(event: StorageEvent) {
-      if (event.key === null || event.key === PROTOTYPE_AUDIT_KEY) {
-        setAuditLogs(loadPrototypeAuditLogs(todayIso));
-      }
       if (event.key !== null && event.key !== STORAGE_KEY) return;
       const next = loadPortalData(todayIso);
       setSnapshot(next);
@@ -166,7 +160,7 @@ function PortalApp() {
 
   useEffect(() => {
     if (!toast) return;
-    const ms = toast.undoSnapshot || toast.onUndo ? 6000 : 3400;
+    const ms = toast.undoSnapshot ? 6000 : 3400;
     const timer = window.setTimeout(() => setToast(null), ms);
     return () => window.clearTimeout(timer);
   }, [toast]);
@@ -188,28 +182,6 @@ function PortalApp() {
       ].slice(0, 60);
       savePrototypeAuditLogs(next);
       return next;
-    });
-  }
-
-  function handleClearAuditLogs() {
-    if (auditLogs.length === 0) return;
-    const prevLogs = auditLogs.map((entry) => ({ ...entry }));
-    setAuditLogs([]);
-    savePrototypeAuditLogs([]);
-    setToast({
-      message: `Cleared ${prevLogs.length} audit log ${prevLogs.length === 1 ? 'entry' : 'entries'}.`,
-      onUndo: () => {
-        setAuditLogs((current) => {
-          const seen = new Set(current.map((entry) => entry.id));
-          const restored = [...current, ...prevLogs.filter((entry) => !seen.has(entry.id))].slice(
-            0,
-            60,
-          );
-          savePrototypeAuditLogs(restored);
-          return restored;
-        });
-        setToast({ message: 'Audit log restored.' });
-      },
     });
   }
 
@@ -446,7 +418,6 @@ function PortalApp() {
               );
             }}
             onRecordAudit={(summary) => appendAudit(summary)}
-            onClearAuditLogs={handleClearAuditLogs}
             onConfirmImportCsv={(rows) => {
               const prev = {
                 roster: snapshot.roster.map((m) => ({ ...m })),
@@ -560,15 +531,11 @@ function PortalApp() {
       {toast && (
         <div className="toast" role="status" aria-live="polite">
           <span>{toast.message}</span>
-          {(toast.undoSnapshot || toast.onUndo) && (
+          {toast.undoSnapshot && (
             <Button
               size="small"
               className="toast-undo"
               onClick={() => {
-                if (toast.onUndo) {
-                  toast.onUndo();
-                  return;
-                }
                 if (!toast.undoSnapshot) return;
                 commitSnapshot(toast.undoSnapshot, 'Change undone.');
               }}
