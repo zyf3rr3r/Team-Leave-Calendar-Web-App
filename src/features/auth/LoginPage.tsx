@@ -1,7 +1,6 @@
 import { Button, Field, Input, Select } from '@fluentui/react-components';
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { BrandLogo } from '../../components/BrandLogo';
-import { WorldDotMap } from '../../components/WorldDotMap';
 import {
   GROUP_LABELS,
   GROUP_ORDER,
@@ -100,7 +99,13 @@ export function LoginPage({
   return (
     <div className="login-split-shell">
       <section className="login-brand-pane" aria-label="IDG Security leadership overview">
-        <WorldDotMap className="login-world-map" />
+        <img
+          src="https://idg-security.com/my_uploads/2024/08/World-Map-Banner.webp"
+          alt=""
+          aria-hidden="true"
+          className="login-earth-backdrop"
+        />
+        <div className="login-earth-scrim" aria-hidden="true" />
         <div className="login-brand-pane-inner">
           <div className="login-crest-row">
             <BrandLogo size={64} onDark />

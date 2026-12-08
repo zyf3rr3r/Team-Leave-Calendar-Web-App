@@ -25,6 +25,7 @@ import { LeaveDetailDrawer } from '../features/leaves/LeaveDetailDrawer';
 import { LeaveFormModal } from '../features/leaves/LeaveFormModal';
 import { MemberFormModal } from '../features/roster/MemberFormModal';
 import { RosterPage } from '../features/roster/RosterPage';
+import { MaintenancePage } from '../features/system/MaintenancePage';
 import { Shell } from '../layouts/Shell';
 import {
   buildDefaultPortalLeaves,
@@ -89,6 +90,29 @@ function generateId(prefix: string): string {
 }
 
 export function App() {
+  const envMaintenanceMode =
+    String(import.meta.env.VITE_MAINTENANCE_MODE ?? '').trim().toLowerCase() === 'true';
+  const previewMaintenanceMode =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('maintenance') === '1';
+
+  if (envMaintenanceMode || previewMaintenanceMode) {
+    return (
+      <FluentProvider theme={idgLightTheme} className="app-theme">
+        <MaintenancePage
+          message={import.meta.env.VITE_MAINTENANCE_MESSAGE}
+          eta={import.meta.env.VITE_MAINTENANCE_ETA}
+          contact={import.meta.env.VITE_MAINTENANCE_CONTACT}
+          isPreview={!envMaintenanceMode && previewMaintenanceMode}
+        />
+      </FluentProvider>
+    );
+  }
+
+  return <PortalApp />;
+}
+
+function PortalApp() {
   const [todayIso] = useState(() => formatLocalIso(new Date()));
   const [snapshot, setSnapshot] = useState<PortalSnapshot>(() => loadPortalData(todayIso));
   const [managedUsers, setManagedUsers] = useState<ManagedUserSummary[]>(() =>
@@ -377,6 +401,7 @@ export function App() {
           <AdminPage
             snapshot={snapshot}
             todayIso={todayIso}
+            currentAdminEmail="hrd.admin@idg-security.example"
             managedUsers={managedUsers}
             portalSettings={portalSettings}
             auditLogs={auditLogs}

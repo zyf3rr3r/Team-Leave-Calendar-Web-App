@@ -1201,6 +1201,19 @@ button:disabled {
   gap: 8px;
 }
 
+.account-actions-row {
+  display: grid;
+  grid-template-columns: minmax(118px, auto) minmax(118px, auto) minmax(96px, auto) minmax(76px, auto);
+  width: max-content;
+  align-items: center;
+  gap: 8px;
+}
+
+.account-actions-row > button {
+  width: 100%;
+  white-space: nowrap;
+}
+
 .import-preview {
   padding: 12px;
   border-radius: 6px;
@@ -1410,6 +1423,12 @@ button:disabled {
   background: var(--danger-armed-bg) !important;
   border-color: var(--danger-armed-border) !important;
   color: var(--danger-armed-text) !important;
+}
+
+.btn-danger-soft:disabled,
+.btn-danger-armed:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .toast {
@@ -2311,16 +2330,36 @@ button:disabled {
 .login-brand-pane {
   position: relative;
   overflow: hidden;
-  background-color: #07101d;
-  background-image:
-    radial-gradient(ellipse 78% 64% at 54% 48%, rgba(18, 99, 192, 0.24) 0%, rgba(11, 25, 45, 0) 72%),
-    linear-gradient(160deg, #09111c 0%, #0b192d 46%, #0f2647 100%);
+  background-color: #050911;
+  background-image: linear-gradient(160deg, #050911 0%, #091322 50%, #0d1f3a 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 56px 52px;
   border-right: 1px solid #1a2d4a;
+}
+
+.login-earth-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 44%;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.login-earth-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 48%, rgba(5, 9, 17, 0.22) 0%, rgba(5, 9, 17, 0.68) 100%),
+    linear-gradient(180deg, rgba(5, 9, 17, 0.45) 0%, rgba(5, 9, 17, 0.18) 48%, rgba(5, 9, 17, 0.72) 100%);
 }
 
 .world-dot-map {
@@ -2359,13 +2398,13 @@ button:disabled {
   max-width: 540px;
   padding: 36px 38px;
   border-radius: 12px;
-  background: linear-gradient(180deg, rgba(8, 15, 27, 0.8) 0%, rgba(7, 13, 23, 0.9) 100%);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  border: 1px solid rgba(147, 197, 253, 0.18);
+  background: linear-gradient(180deg, rgba(6, 11, 20, 0.72) 0%, rgba(5, 9, 17, 0.84) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(147, 197, 253, 0.2);
   box-shadow:
-    0 24px 52px rgba(2, 6, 16, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 24px 52px rgba(2, 6, 16, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -2433,6 +2472,182 @@ button:disabled {
   font-weight: 600;
   line-height: 1.55;
   color: #93b4dc;
+}
+
+/* System Update / Maintenance Mode Page */
+html:has(.maintenance-shell) {
+  scrollbar-gutter: auto;
+  background-color: #050911;
+}
+
+.maintenance-shell {
+  box-sizing: border-box;
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 20px;
+  background-color: #050911;
+  background-image: linear-gradient(160deg, #050911 0%, #091322 50%, #0d1f3a 100%);
+  border-top: 2px solid #1263c0;
+  color: #ffffff;
+}
+
+.maintenance-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 620px;
+  padding: 38px 40px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(6, 11, 20, 0.8) 0%, rgba(5, 9, 17, 0.9) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(147, 197, 253, 0.2);
+  box-shadow:
+    0 28px 60px rgba(2, 6, 16, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.maintenance-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.maintenance-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(18, 99, 192, 0.22);
+  border: 1px solid rgba(96, 165, 250, 0.42);
+  color: #bfdbfe;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.maintenance-badge svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.maintenance-hero h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 3vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.maintenance-hero p {
+  margin: 12px 0 0;
+  font-size: 0.94rem;
+  line-height: 1.62;
+  color: #d6e2f2;
+}
+
+.maintenance-facts {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 8px;
+  background: rgba(13, 29, 52, 0.56);
+  border: 1px solid rgba(147, 197, 253, 0.16);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+}
+
+.maintenance-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.maintenance-fact dt {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #93b4dc;
+}
+
+.maintenance-fact dd {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #f8fafc;
+  overflow-wrap: anywhere;
+}
+
+.maintenance-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.maintenance-checked-time {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #93b4dc;
+  font-variant-numeric: tabular-nums;
+}
+
+.maintenance-regions {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid #1e3557;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: #93b4dc;
+}
+
+.maintenance-card :focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .maintenance-shell {
+    padding: 20px 14px;
+  }
+  .maintenance-card {
+    padding: 24px 20px;
+    gap: 18px;
+  }
+  .maintenance-facts {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .maintenance-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .maintenance-actions > button {
+    width: 100%;
+    min-height: 44px;
+  }
+  .maintenance-checked-time {
+    text-align: center;
+  }
 }
 
 .login-form-pane {
@@ -2775,6 +2990,12 @@ button:disabled {
   .data-table.mobile-cards td.mobile-card-actions .upload-row {
     display: flex;
     flex-wrap: wrap;
+    gap: 6px;
+  }
+  .data-table.mobile-cards td.mobile-card-actions .account-actions-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
     gap: 6px;
   }
   .data-table.mobile-cards td[colspan] {

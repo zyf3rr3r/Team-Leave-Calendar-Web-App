@@ -49,6 +49,7 @@ type AdminTab = 'hris' | 'accounts' | 'notify' | 'audit';
 export function AdminPage({
   snapshot,
   todayIso,
+  currentAdminEmail = 'hrd.admin@idg-security.example',
   managedUsers,
   portalSettings,
   auditLogs,
@@ -63,6 +64,7 @@ export function AdminPage({
 }: {
   snapshot: PortalSnapshot;
   todayIso: string;
+  currentAdminEmail?: string;
   managedUsers: ManagedUserSummary[];
   portalSettings: PortalSettings;
   auditLogs: AuditLogEntry[];
@@ -124,7 +126,7 @@ export function AdminPage({
   const [accountError, setAccountError] = useState('');
   const [armedAccountAction, setArmedAccountAction] = useState<{
     userId: string;
-    kind: 'deactivate' | 'demote';
+    kind: 'deactivate' | 'demote' | 'delete';
   } | null>(null);
   const [generatedLinkInfo, setGeneratedLinkInfo] = useState<{
     email: string;
@@ -349,8 +351,15 @@ export function AdminPage({
     onToast(`Simulated password reset for ${user.email}.`);
   }
 
+  const activeAdminCount = managedUsers.filter((u) => u.role === 'admin' && u.isActive).length;
+
   function handleToggleRole(user: ManagedUserSummary) {
+    setAccountError('');
     const nextRole: 'admin' | 'member' = user.role === 'admin' ? 'member' : 'admin';
+    if (user.role === 'admin' && user.isActive && nextRole === 'member' && activeAdminCount <= 1) {
+      setAccountError('Cannot disable, demote, or delete the last active HQ Admin account.');
+      return;
+    }
     const nextUsers = managedUsers.map((u) =>
       u.userId === user.userId ? { ...u, role: nextRole } : u,
     );
@@ -364,7 +373,12 @@ export function AdminPage({
   }
 
   function handleToggleActive(user: ManagedUserSummary) {
+    setAccountError('');
     const nextActive = !user.isActive;
+    if (user.role === 'admin' && user.isActive && !nextActive && activeAdminCount <= 1) {
+      setAccountError('Cannot disable, demote, or delete the last active HQ Admin account.');
+      return;
+    }
     const nextUsers = managedUsers.map((u) =>
       u.userId === user.userId ? { ...u, isActive: nextActive } : u,
     );
@@ -373,6 +387,27 @@ export function AdminPage({
       `${nextActive ? 'Reactivated' : 'Deactivated'} prototype account ${user.email}`,
     );
     onToast(`${user.email} ${nextActive ? 'reactivated' : 'deactivated'}.`);
+  }
+
+  function handleDeleteAccount(user: ManagedUserSummary) {
+    setAccountError('');
+    if (user.email.toLowerCase() === currentAdminEmail.toLowerCase()) {
+      setAccountError('You cannot delete your own signed-in account.');
+      return;
+    }
+    if (user.role === 'admin' && user.isActive && activeAdminCount <= 1) {
+      setAccountError('Cannot disable, demote, or delete the last active HQ Admin account.');
+      return;
+    }
+    const nextUsers = managedUsers.filter((u) => u.userId !== user.userId);
+    setGeneratedLinkInfo((prev) =>
+      prev?.email.toLowerCase() === user.email.toLowerCase() ? null : prev,
+    );
+    onUpdateUsers(
+      nextUsers,
+      `Deleted prototype account ${user.email} (${user.role === 'admin' ? 'HQ Admin' : 'Leadership member'})`,
+    );
+    onToast(`Deleted sample portal account for ${user.email}.`);
   }
 
   function handleSaveNotificationSettings(event: FormEvent) {
@@ -836,17 +871,30 @@ export function AdminPage({
                   </thead>
                   <tbody>
                     {managedUsers.map((user) => {
+                      const isSelf = user.email.toLowerCase() === currentAdminEmail.toLowerCase();
+                      const isLastActiveAdmin =
+                        user.role === 'admin' && user.isActive && activeAdminCount <= 1;
+                      const canDelete = !isSelf && !isLastActiveAdmin;
+                      const deleteBlockedReason = isSelf
+                        ? 'You cannot delete your own signed-in account.'
+                        : isLastActiveAdmin
+                          ? 'Cannot delete the last active HQ Admin account.'
+                          : undefined;
                       const isDeactivateArmed =
                         armedAccountAction?.userId === user.userId &&
                         armedAccountAction.kind === 'deactivate';
                       const isDemoteArmed =
                         armedAccountAction?.userId === user.userId &&
                         armedAccountAction.kind === 'demote';
+                      const isDeleteArmed =
+                        armedAccountAction?.userId === user.userId &&
+                        armedAccountAction.kind === 'delete';
 
                       return (
                         <tr key={user.userId}>
                           <td data-label="Email" className="mobile-card-primary">
                             {user.email}
+                            {isSelf && <span className="muted"> (You)</span>}
                           </td>
                           <td data-label="Roster Profile">
                             {user.memberId
@@ -862,7 +910,7 @@ export function AdminPage({
                             </span>
                           </td>
                           <td className="mobile-card-actions">
-                            <div className="upload-row">
+                            <div className="account-actions-row">
                               <Button size="small" onClick={() => handleResetPassword(user)}>
                                 Reset Password
                               </Button>
@@ -910,6 +958,32 @@ export function AdminPage({
                                     ? 'Confirm Deactivate?'
                                     : 'Deactivate'
                                   : 'Reactivate'}
+                              </Button>
+                              <Button
+                                size="small"
+                                className={
+                                  canDelete
+                                    ? isDeleteArmed
+                                      ? 'btn-danger-armed'
+                                      : 'btn-danger-soft'
+                                    : undefined
+                                }
+                                disabled={!canDelete}
+                                title={deleteBlockedReason}
+                                onClick={() => {
+                                  if (!canDelete) return;
+                                  if (!isDeleteArmed) {
+                                    setArmedAccountAction({
+                                      userId: user.userId,
+                                      kind: 'delete',
+                                    });
+                                    return;
+                                  }
+                                  setArmedAccountAction(null);
+                                  handleDeleteAccount(user);
+                                }}
+                              >
+                                {isDeleteArmed ? 'Confirm Delete?' : 'Delete'}
                               </Button>
                             </div>
                           </td>
