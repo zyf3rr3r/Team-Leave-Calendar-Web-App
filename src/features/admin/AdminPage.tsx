@@ -1,6 +1,6 @@
 import { Button, Checkbox, Field, Input, Select } from '@fluentui/react-components';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Notice, PageHeader } from '../../components/ui';
+import { Empty, Notice, PageHeader } from '../../components/ui';
 import {
   analyzeHrisCsv,
   buildMonthExportCsv,
@@ -56,6 +56,7 @@ export function AdminPage({
   onUpdateUsers,
   onUpdateSettings,
   onRecordAudit,
+  onClearAuditLogs,
   onConfirmImportCsv,
   onRestoreBackup,
   onUpdatePin,
@@ -71,6 +72,7 @@ export function AdminPage({
   onUpdateUsers: (nextUsers: ManagedUserSummary[], auditMessage?: string) => void;
   onUpdateSettings: (nextSettings: PortalSettings) => void;
   onRecordAudit: (summary: string) => void;
+  onClearAuditLogs: () => void;
   onConfirmImportCsv: (
     rows: {
       memberId: string;
@@ -104,6 +106,7 @@ export function AdminPage({
   const [newPin, setNewPin] = useState('');
   const [pinError, setPinError] = useState('');
   const [resetArmed, setResetArmed] = useState(false);
+  const [clearAuditArmed, setClearAuditArmed] = useState(false);
 
   // Auto-Notify state (prototype local)
   const [hrdEmailsText, setHrdEmailsText] = useState(() =>
@@ -160,6 +163,17 @@ export function AdminPage({
     const timer = window.setTimeout(() => setArmedAccountAction(null), 4000);
     return () => window.clearTimeout(timer);
   }, [armedAccountAction]);
+
+  useEffect(() => {
+    if (!clearAuditArmed) return;
+    const timer = window.setTimeout(() => setClearAuditArmed(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [clearAuditArmed]);
+
+  function selectTab(nextTab: AdminTab) {
+    setActiveTab(nextTab);
+    setClearAuditArmed(false);
+  }
 
   function handleCsvFile(file?: File) {
     if (!file) return;
@@ -458,6 +472,8 @@ export function AdminPage({
   }
 
   const memberNameMap = new Map(snapshot.roster.map((m) => [m.id, `${m.initials} · ${m.name}`]));
+  const canClearAudit = auditLogs.length > 0;
+  const isClearAuditArmed = clearAuditArmed && canClearAudit;
 
   return (
     <>
@@ -474,7 +490,7 @@ export function AdminPage({
           aria-selected={activeTab === 'hris'}
           aria-controls="admin-panel-hris"
           className="admin-tab"
-          onClick={() => setActiveTab('hris')}
+          onClick={() => selectTab('hris')}
         >
           HRIS Import &amp; Backup
         </button>
@@ -485,7 +501,7 @@ export function AdminPage({
           aria-selected={activeTab === 'accounts'}
           aria-controls="admin-panel-accounts"
           className="admin-tab"
-          onClick={() => setActiveTab('accounts')}
+          onClick={() => selectTab('accounts')}
         >
           <span>Portal Accounts</span>
           <span className="admin-tab-count">{managedUsers.length}</span>
@@ -497,7 +513,7 @@ export function AdminPage({
           aria-selected={activeTab === 'notify'}
           aria-controls="admin-panel-notify"
           className="admin-tab"
-          onClick={() => setActiveTab('notify')}
+          onClick={() => selectTab('notify')}
         >
           Auto-Notify
         </button>
@@ -508,7 +524,7 @@ export function AdminPage({
           aria-selected={activeTab === 'audit'}
           aria-controls="admin-panel-audit"
           className="admin-tab"
-          onClick={() => setActiveTab('audit')}
+          onClick={() => selectTab('audit')}
         >
           <span>Audit Log</span>
           <span className="admin-tab-count">{auditLogs.length}</span>
@@ -1079,45 +1095,77 @@ export function AdminPage({
           className="admin-tab-panel"
         >
           <section className="table-panel admin-card">
-            <div className="admin-card-head">
-              <h2>Recent Audit Log (Prototype Sample)</h2>
-              <p>
-                Timestamped record of leave edits, HRIS imports, roster changes, and alert previews
-                recorded locally in this browser.
-              </p>
+            <div className="admin-card-head admin-card-head-row">
+              <div>
+                <h2>Recent Audit Log (Prototype Sample)</h2>
+                <p>
+                  Timestamped record of leave edits, HRIS imports, roster changes, and alert
+                  previews recorded locally in this browser.
+                </p>
+              </div>
+              <Button
+                type="button"
+                className={
+                  canClearAudit
+                    ? isClearAuditArmed
+                      ? 'btn-danger-armed'
+                      : 'btn-danger-soft'
+                    : undefined
+                }
+                disabled={!canClearAudit}
+                title={!canClearAudit ? 'Audit log is already empty.' : undefined}
+                onClick={() => {
+                  if (!canClearAudit) return;
+                  if (!isClearAuditArmed) {
+                    setClearAuditArmed(true);
+                    return;
+                  }
+                  setClearAuditArmed(false);
+                  onClearAuditLogs();
+                }}
+              >
+                {isClearAuditArmed ? 'Confirm Clear?' : 'Clear Audit Log'}
+              </Button>
             </div>
             <div className="admin-card-body">
-              <div
-                className="table-scroll audit-scroll"
-                tabIndex={0}
-                role="region"
-                aria-label="Sample audit log"
-              >
-                <table className="data-table audit-table mobile-cards">
-                  <thead>
-                    <tr>
-                      <th scope="col">Time</th>
-                      <th scope="col">Actor</th>
-                      <th scope="col">Summary</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {auditLogs.map((log) => (
-                      <tr key={log.id}>
-                        <td data-label="Time" className="audit-time">
-                          {formatAuditTime(log.createdAt)}
-                        </td>
-                        <td data-label="Actor" className="mobile-card-primary">
-                          {log.actorEmail}
-                        </td>
-                        <td data-label="Summary" className="mobile-card-summary">
-                          {log.summary}
-                        </td>
+              {auditLogs.length > 0 ? (
+                <div
+                  className="table-scroll audit-scroll"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Sample audit log"
+                >
+                  <table className="data-table audit-table mobile-cards">
+                    <thead>
+                      <tr>
+                        <th scope="col">Time</th>
+                        <th scope="col">Actor</th>
+                        <th scope="col">Summary</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {auditLogs.map((log) => (
+                        <tr key={log.id}>
+                          <td data-label="Time" className="audit-time">
+                            {formatAuditTime(log.createdAt)}
+                          </td>
+                          <td data-label="Actor" className="mobile-card-primary">
+                            {log.actorEmail}
+                          </td>
+                          <td data-label="Summary" className="mobile-card-summary">
+                            {log.summary}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <Empty title="No audit log entries">
+                  Leave edits, HRIS imports, roster changes, and alert previews recorded in this
+                  browser will appear here.
+                </Empty>
+              )}
             </div>
           </section>
         </div>
