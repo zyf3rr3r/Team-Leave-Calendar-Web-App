@@ -70,7 +70,7 @@ export function Shell({
           <div className="wordmark">
             <BrandLogo size={36} onDark />
             <div className="wordmark-text">
-              <span className="wordmark-title">IDG Shared Calendar Portal</span>
+              <span className="wordmark-title">Shared Calendar Portal</span>
               <small className="wordmark-sub">Leadership Operations</small>
             </div>
           </div>

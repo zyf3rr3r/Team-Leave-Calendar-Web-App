@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { BrandLogo } from '../../components/BrandLogo';
 
 const OPERATING_REGIONS = [
-  'Dubai HQ',
+  'Dubai',
   'London',
   'Americas',
   'Iraq',
@@ -37,7 +37,7 @@ export function MaintenancePage({
 
   const displayMessage =
     message?.trim() ||
-    'We are applying a brief update to the IDG Shared Calendar Portal. All plotted leaves, leadership roster profiles, and audit records remain safely preserved.';
+    'We are applying a brief update to the Shared Calendar Portal. All plotted leaves, leadership roster profiles, and audit records remain safely preserved.';
 
   const displayEta = eta?.trim() || 'Short maintenance window (typically 5 to 15 minutes)';
   const displayContact = contact?.trim() || 'Dubai HQ HRD or IDG IT Operations';
@@ -69,7 +69,7 @@ export function MaintenancePage({
             <BrandLogo size={56} onDark />
             <div className="login-crest-meta">
               <span className="login-eyebrow">IDG Security</span>
-              <span className="login-iso-tag">IDG Shared Calendar Portal · Leadership Operations</span>
+              <span className="login-iso-tag">Shared Calendar Portal · Leadership Operations</span>
             </div>
           </div>
 

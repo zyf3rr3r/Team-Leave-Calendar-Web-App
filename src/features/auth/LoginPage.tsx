@@ -12,7 +12,7 @@ import { DEFAULT_MEMBER_PASSCODE, DEFAULT_PIN } from '../../services/portal-stor
 type LoginMode = 'member' | 'admin';
 
 const OPERATING_REGIONS = [
-  'Dubai HQ',
+  'Dubai',
   'London',
   'Americas',
   'Iraq',
@@ -111,25 +111,21 @@ export function LoginPage({
             <BrandLogo size={64} onDark />
             <div className="login-crest-meta">
               <span className="login-eyebrow">IDG Security</span>
-              <span className="login-iso-tag">ISO 9001:2015 · Global Operations</span>
+              <span className="login-iso-tag">Global Operations</span>
             </div>
           </div>
 
           <div className="login-hero-copy">
             <h1>
-              <span>IDG Shared Calendar</span>{' '}
-              <span className="login-hero-accent">Leadership Portal.</span>
+              <span>Shared Calendar</span>{' '}
+              <span className="login-hero-accent">Portal</span>
             </h1>
             <p>
-              Real-time executive leave visibility, 7-day coverage forecasting, and self-service
-              leave plotting across Dubai HQ and international offices.
+              Centralised Leave Management Portal with real-time executive oversight, 7-day
+              workforce coverage forecasting, and self-service leave planning across HQ and
+              international offices.
             </p>
           </div>
-
-          <p className="login-tier-line" aria-label="Supported leadership groups">
-            Board of Directors (BOD) · Executive Management (EMT) · Senior Management (SMT) · HQ Key
-            Personnel (HKP)
-          </p>
 
           <p className="login-regions-bar" aria-label="Operating offices">
             {OPERATING_REGIONS.join(' · ')}
